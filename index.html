@@ -509,6 +509,29 @@
       border-color: var(--green);
     }
 
+    .img-item.img-error {
+      border-color: var(--accent2);
+      background: rgba(239, 68, 68, 0.08);
+    }
+
+    .img-item.img-error img {
+      opacity: 0.25;
+    }
+
+    .img-error-label {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--accent2);
+      pointer-events: none;
+    }
+
     /* ===== TOAST ===== */
     .toast {
       position: fixed;
@@ -961,20 +984,6 @@
         <div>ブログ記事を取得すると<br>各カラムが自動で埋まります</div>
       </div>
 
-      <!-- Lead Text -->
-      <div class="col-card" id="card-lead" style="display:none">
-        <div class="col-header">
-          <div class="col-label">リード文 <span class="badge">~120字</span></div>
-          <div class="col-actions">
-            <span id="lead-count" style="font-size:11px;color:var(--text2);">0字</span>
-            <button class="copy-btn btn-outline" onclick="regenerateLead()" title="テンプレートから再生成">🔄</button>
-            <button class="copy-btn" onclick="copyCol('lead')">📋 コピー</button>
-          </div>
-        </div>
-        <textarea class="col-textarea tall" id="col-lead" placeholder="リード文が自動生成されます"
-          oninput="updateLeadCount()"></textarea>
-      </div>
-
       <!-- Recipe Name -->
       <div class="col-card" id="card-name" style="display:none">
         <div class="col-header">
@@ -1129,6 +1138,43 @@
       // リード文は未対応（ACFフィールドが確認できなかったため除外）
     };
 
+    // 画像アップロード重複防止キャッシュ（画像URL -> WordPressメディアID）
+    const _uploadedMediaCache = new Map();
+
+    // 画像取得用プロキシ（直前に成功したものを優先使用する）
+    const IMAGE_PROXIES = [
+      { name: 'Direct',      getUrl: u => u },
+      { name: 'wsrv.nl',     getUrl: u => `https://wsrv.nl/?url=${encodeURIComponent(u.replace(/^https?:\/\//, ''))}` },
+      { name: 'AllOrigins',  getUrl: u => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}` },
+      { name: 'CodeTabs',    getUrl: u => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}` },
+      { name: 'CORSProxy',   getUrl: u => 'https://corsproxy.io/?url=' + encodeURIComponent(u) },
+    ];
+    let _preferredImageProxyName = null;
+
+    function getOrderedImageProxies() {
+      if (!_preferredImageProxyName) return IMAGE_PROXIES;
+      const preferred = IMAGE_PROXIES.find(p => p.name === _preferredImageProxyName);
+      if (!preferred) return IMAGE_PROXIES;
+      return [preferred, ...IMAGE_PROXIES.filter(p => p.name !== _preferredImageProxyName)];
+    }
+
+    function encodeBasicAuth(username, appPw) {
+      try {
+        return btoa(username + ':' + appPw);
+      } catch (e) {
+        throw new Error('ユーザー名またはアプリケーションパスワードに全角文字などの使用できない文字が含まれています。半角英数字で入力してください。');
+      }
+    }
+
+    // 作り方テキストからWordPress送信用の配列を生成（空行と見出しのみの行を除外）
+    function buildStepsArray(stepsRaw) {
+      if (!stepsRaw) return [];
+      return stepsRaw.split('\n')
+        .map(line => line.trim())
+        .filter(line => line.length > 0 && !/^[＜<【]?\s*作り方\s*[＞>】]?$/.test(line))
+        .map(line => ({ recipe_explanation: line }));
+    }
+
     // ============================================================
     // WORDPRESS DRAFT POST
     // ============================================================
@@ -1170,15 +1216,16 @@
       const expDate     = document.getElementById('col-expiration-date').value.trim();
 
       // --- 認証ヘッダー生成 ---
-      const credentials = btoa(username + ':' + appPw);
+      let credentials;
+      try {
+        credentials = encodeBasicAuth(username, appPw);
+      } catch (authErr) {
+        showWpResultHtml('error', escHtml(authErr.message), '');
+        return;
+      }
 
-      // --- 作り方: 繰り返しフィールド（1行=1工程、空行除外）---
-      const stepsArray = stepsRaw
-        ? stepsRaw.split('\n')
-            .map(line => line.trim())
-            .filter(line => line.length > 0)
-            .map(line => ({ recipe_explanation: line }))
-        : [];
+      // --- 作り方: 繰り返しフィールド（1行=1工程、空行と見出しのみの行を除外）---
+      const stepsArray = buildStepsArray(stepsRaw);
 
       // --- ACFフィールド構築（未入力は除外）---
       const acfData = {};
@@ -1211,10 +1258,19 @@
           showWpResultHtml('info', `🖼️ 画像をアップロード中... (0 / ${_imageUrls.length}枚)`, '');
 
           for (let i = 0; i < _imageUrls.length; i++) {
+            const imgUrl = _imageUrls[i];
+            if (_uploadedMediaCache.has(imgUrl)) {
+              const cachedId = _uploadedMediaCache.get(imgUrl);
+              uploadedIds.push(cachedId);
+              showWpResultHtml('info',
+                `画像をアップロード中... (${i + 1} / ${_imageUrls.length}枚 / アップロード済みIDを再利用)`, '');
+              continue;
+            }
             showWpResultHtml('info',
-              `🖼️ 画像をアップロード中... (${i + 1} / ${_imageUrls.length}枚)`, '');
+              `画像をアップロード中... (${i + 1} / ${_imageUrls.length}枚)`, '');
             try {
-              const mediaId = await uploadImageToWp(_imageUrls[i], credentials, i);
+              const mediaId = await uploadImageToWp(imgUrl, credentials, i);
+              _uploadedMediaCache.set(imgUrl, mediaId);
               uploadedIds.push(mediaId);
             } catch (imgErr) {
               console.warn(`画像${i + 1}アップロード失敗:`, imgErr);
@@ -1223,7 +1279,10 @@
           }
 
           if (uploadErrors.length > 0) {
-            showWpResultHtml('error', '⚠️ 画像のアップロードに失敗したため、投稿処理を中止しました。<br>' + uploadErrors.map(escHtml).join('<br>'), '');
+            const cachedNote = uploadedIds.length > 0
+              ? `<br>すでにアップロードに成功した${uploadedIds.length}枚は、再試行時に重複アップロードせず再利用されます。`
+              : '';
+            showWpResultHtml('error', '画像のアップロードに失敗したため、投稿処理を中止しました。<br>' + uploadErrors.map(escHtml).join('<br>') + cachedNote, '');
             return;
           }
 
@@ -1327,13 +1386,7 @@
     // 画像アップロード（/wp-json/wp/v2/media）
     // ============================================================
     async function uploadImageToWp(imageUrl, credentials, index) {
-      const proxies = [
-        { name: 'Direct',      getUrl: u => u },
-        { name: 'wsrv.nl',     getUrl: u => `https://wsrv.nl/?url=${encodeURIComponent(u.replace(/^https?:\/\//, ''))}` },
-        { name: 'AllOrigins',  getUrl: u => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}` },
-        { name: 'CodeTabs',    getUrl: u => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}` },
-        { name: 'CORSProxy',   getUrl: u => 'https://corsproxy.io/?url=' + encodeURIComponent(u) },
-      ];
+      const proxies = getOrderedImageProxies();
 
       // 1. プロキシ経由で画像blobを取得
       let blob = null;
@@ -1348,6 +1401,7 @@
           if (b.size < 500) throw new Error('データ不正');
           // Canvasでリサイズ＆圧縮
           blob = await resizeImageBlob(b);
+          _preferredImageProxyName = proxy.name;
           break;
         } catch (e) {
           console.warn(`画像${index + 1} ${proxy.name}失敗:`, e.message);
@@ -1355,9 +1409,10 @@
       }
       if (!blob) throw new Error('全プロキシで画像取得失敗');
 
-      // 2. ファイル名・MIME決定（CanvasでJPG化済み）
-      let filename = imageUrl.split('/').pop().split('?')[0] || `image_${index + 1}.jpg`;
-      filename = filename.replace(/\.\w+$/, '') + '.jpg';
+      // 2. ファイル名・MIME決定（CanvasでJPG化済み、ヘッダー用にASCII安全な文字へ置換）
+      let rawName = imageUrl.split('/').pop().split('?')[0] || '';
+      rawName = rawName.replace(/\.\w+$/, '').replace(/[^a-zA-Z0-9._-]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '');
+      const filename = (rawName || `image_${index + 1}`) + '.jpg';
       const mimeType = 'image/jpeg';
 
       // 3. WPメディアにアップロード
@@ -1384,108 +1439,6 @@
       return mediaData.id; // メディアID
     }
 
-    // ============================================================
-    // テスト: 単体画像アップロード
-    // ============================================================
-    async function testUploadSingleImage() {
-      const username = document.getElementById('wpUsername').value.trim();
-      const appPw    = document.getElementById('wpAppPassword').value.trim();
-      if (!username || !appPw) {
-        showWpResultHtml('error', '⚠️ ユーザー名とアプリケーションパスワードを入力してください。', '');
-        return;
-      }
-      if (!_imageUrls || _imageUrls.length === 0) {
-        showWpResultHtml('error', '⚠️ 画像がありません。先にブログを取得するか、画像が含まれる記事を指定してください。', '');
-        return;
-      }
-
-      const imageUrl = _imageUrls[0];
-      const credentials = btoa(username + ':' + appPw);
-      showWpResultHtml('info', '🔄 [テスト] 単体画像の取得とアップロードを開始します...', '');
-
-      // 1. Blob取得
-      const proxies = [
-        { name: 'Direct',      getUrl: u => u },
-        { name: 'wsrv.nl',     getUrl: u => `https://wsrv.nl/?url=${encodeURIComponent(u.replace(/^https?:\/\//, ''))}` },
-        { name: 'AllOrigins',  getUrl: u => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}` },
-        { name: 'CodeTabs',    getUrl: u => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}` },
-        { name: 'CORSProxy',   getUrl: u => 'https://corsproxy.io/?url=' + encodeURIComponent(u) },
-      ];
-
-      let blob = null;
-      let usedProxy = '';
-      for (const proxy of proxies) {
-        try {
-          const controller = new AbortController();
-          const tid = setTimeout(() => controller.abort(), 15000);
-          showWpResultHtml('info', `🔄 [テスト] 画像取得中... proxy = ${proxy.name}`, '');
-          const res = await fetch(proxy.getUrl(imageUrl), { signal: controller.signal });
-          clearTimeout(tid);
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          const b = await res.blob();
-          if (b.size < 500) throw new Error('データ不正 (size < 500)');
-          // Canvasでリサイズ＆圧縮
-          blob = await resizeImageBlob(b);
-          usedProxy = proxy.name;
-          break;
-        } catch (e) {
-          console.warn(`[TEST] 画像取得失敗 (${proxy.name}):`, e.message);
-        }
-      }
-
-      if (!blob) {
-        showWpResultHtml('error', '❌ [テスト] 全プロキシで画像取得に失敗しました。', '');
-        return;
-      }
-
-      // 取得情報表示（CanvasでJPG化済み）
-      let filename = imageUrl.split('/').pop().split('?')[0] || 'test_image.jpg';
-      filename = filename.replace(/\.\w+$/, '') + '.jpg';
-      const mimeType = 'image/jpeg';
-
-      const debugInfo = `✅ [テスト] 画像取得成功 (Proxy: ${usedProxy})<br>ファイル名: ${filename}<br>サイズ: ${blob.size} bytes<br>MIME: ${mimeType}`;
-      showWpResultHtml('info', debugInfo + '<br>🔄 メディアAPIへアップロード中...', '');
-
-      // アップロード
-      const mediaEndpoint = `${WP_BASE_URL}/wp-json/wp/v2/media`;
-      try {
-        const mediaRes = await fetch(mediaEndpoint, {
-          method: 'POST',
-          headers: {
-            'Authorization':       'Basic ' + credentials,
-            'Content-Type':        mimeType,
-            'Content-Disposition': `attachment; filename="${filename}"`,
-          },
-          body: blob,
-        });
-
-        const rawText = await mediaRes.text().catch(() => '(レスポンス本文なし)');
-        
-        const reqInfo = `[リクエスト情報]
-URL: ${mediaEndpoint}
-Method: POST
-Headers: 
-  Authorization: Basic [MASKED]
-  Content-Type: ${mimeType}
-  Content-Disposition: attachment; filename="${filename}"
-`;
-
-        if (mediaRes.ok) {
-          let data = {};
-          try { data = JSON.parse(rawText); } catch (_) {}
-          showWpResultHtml('success', 
-            `<strong>✅ [テスト] メディアアップロード成功</strong><br>ID: ${data.id}<br>URL: <a href="${data.source_url}" target="_blank" rel="noopener">${data.source_url}</a>`, 
-            reqInfo + '\n\nレスポンス(HTTP ' + mediaRes.status + '):\n' + rawText);
-        } else {
-          showWpResultHtml('error', 
-            `<strong>❌ [テスト] アップロード失敗 HTTP ${mediaRes.status}</strong>`, 
-            reqInfo + '\n\nレスポンス(HTTP ' + mediaRes.status + '):\n' + rawText);
-        }
-      } catch (e) {
-        showWpResultHtml('error', `<strong>❌ [テスト] 通信エラー: ${escHtml(e.message)}</strong>`, '');
-      }
-    }
-
     // 送信ペイロードをモーダルでプレビュー
     function previewPayload() {
       const name        = document.getElementById('col-name').value.trim();
@@ -1499,16 +1452,14 @@ Headers:
       const expDate     = document.getElementById('col-expiration-date').value.trim();
       const username    = document.getElementById('wpUsername').value.trim();
       const sourceUrl   = document.getElementById('urlInput').value.trim();
+      const doUploadImages = document.getElementById('wpUploadImages').checked;
 
       if (!sourceUrl) {
         alert('⚠️ 記事のURLが空です。投稿前にURLを入力（または取得）してください。');
         return;
       }
 
-      const stepsArray = stepsRaw
-        ? stepsRaw.split('\n').map(l => l.trim()).filter(l => l)
-            .map(l => ({ recipe_explanation: l }))
-        : [];
+      const stepsArray = buildStepsArray(stepsRaw);
 
       const acfData = {};
       if (name)              acfData[WP_ACF_FIELDS.recipeName]     = name;
@@ -1527,11 +1478,15 @@ Headers:
 
       const payload = { title: name, status: 'draft', acf: acfData };
       const endpoint = `${WP_BASE_URL}/wp-json/wp/v2/${WP_POST_TYPE_ENDPOINT}`;
+      const imageStatusText = doUploadImages
+        ? `ON（${_imageUrls.length}枚を ${WP_ACF_FIELDS.explanationImages} に送信予定）`
+        : 'OFF';
 
       document.getElementById('payloadMetaText').innerHTML =
         `<strong>POST</strong> ${escHtml(endpoint)}<br>` +
         `ユーザー名: <strong>${escHtml(username || '(未入力)')}</strong> &nbsp;|&nbsp; ` +
-        `作り方ステップ数: <strong>${stepsArray.length}</strong> ステップ`;
+        `作り方ステップ数: <strong>${stepsArray.length}</strong> ステップ<br>` +
+        `画像アップロード: <strong>${escHtml(imageStatusText)}</strong>`;
       document.getElementById('payloadJsonText').textContent = JSON.stringify(payload, null, 2);
       document.getElementById('payloadOverlay').classList.add('show');
     }
@@ -1544,11 +1499,6 @@ Headers:
     document.addEventListener('keydown', e => {
       if (e.key === 'Escape') closePayload();
     });
-
-    // ============================================================
-    // CORS PROXY
-    // ============================================================
-    const PROXY = 'https://corsproxy.io/?url=';
 
     // Global state for re-extraction
     let _rawBodyText = '';
@@ -1587,7 +1537,7 @@ Headers:
         const idx = slice.indexOf(end);
         if (idx !== -1) slice = slice.slice(0, idx + end.length);
       }
-      const imgRegex = /https:\/\/stat\.ameba\.jp\/user_images\/[^"'\s]+\.(?:jpg|jpeg|png|gif)/gi;
+      const imgRegex = /https:\/\/stat\.ameba\.jp\/user_images\/[^"'\s]+\.(?:jpg|jpeg|png|gif|webp)/gi;
       return [...new Set(slice.match(imgRegex) || [])];
     }
 
@@ -1621,8 +1571,19 @@ Headers:
     function applyRegulations(text) {
       if (!text) return '';
 
+      // 0. URLを一時退避（URL内の ! ? % などを誤変換しないため）
+      const urlPlaceholders = [];
+      text = text.replace(/https?:\/\/[^\s)）」』】>]+/g, (m) => {
+        const idx = urlPlaceholders.length;
+        urlPlaceholders.push(m);
+        return `\uE000URL${idx}\uE001`;
+      });
+
       // 1. Full-width numbers → half-width
       text = text.replace(/[０-９]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0));
+
+      // 1b. 全角分数スラッシュ → 半角（1／2、1／3、1／4 など）
+      text = text.replace(/(\d+)／(\d+)/g, '$1/$2');
 
       // 2. Full-width units and common ASCII → half-width
       const fwMap = {
@@ -1635,24 +1596,14 @@ Headers:
       };
       text = text.replace(/[ａ-ｚＡ-Ｚ]/g, s => fwMap[s] || s);
 
-      // 3. Symbol combinations: !! ?? !? ?! ⁉ → single symbol
-      text = text.replace(/！！/g, '！');
-      text = text.replace(/？？/g, '？');
-      text = text.replace(/！？/g, '？');
-      text = text.replace(/？！/g, '？');
-      text = text.replace(/⁉/g, '？');
-      text = text.replace(/!!/g, '！');
-      text = text.replace(/\?\?/g, '？');
-      text = text.replace(/!\?/g, '？');
-      text = text.replace(/\?!/g, '？');
-
-      // 4. Half-width ! ? → full-width (in Japanese context, NOT in URLs/hashtags)
-      // Replace standalone only (not inside http:// or @tag)
-      text = text.replace(/(?<![\/\w])!/g, '！');
-      text = text.replace(/(?<![\/\w])\?/g, '？');
-
-      // 5. % → ％ (in non-URL context)
-      text = text.replace(/(?<!\w)%/g, '％');
+      // 3-5. 記号連続の整理および半角 ! ? % の全角化（URLは退避済み）
+      text = text.replace(/[！!]{2,}/g, '！');
+      text = text.replace(/[？?]{2,}/g, '？');
+      text = text.replace(/(?:[！!][？?]|[？?][！!]|⁉)+/g, '？');
+      text = text.replace(/[！!]+[？?]+|[？?]+[！!]+/g, '？');
+      text = text.replace(/!/g, '！');
+      text = text.replace(/\?/g, '？');
+      text = text.replace(/%/g, '％');
 
       // 6. Machine-dependent characters
       text = text.replace(/♡/g, '♪');
@@ -1662,15 +1613,14 @@ Headers:
 
       // 7. Ellipsis
       text = text.replace(/・{2,}/g, '…');
-      text = text.replace(/。。。/g, '…');
-      text = text.replace(/\.\.\./g, '…');
+      text = text.replace(/。{3,}/g, '…');
+      text = text.replace(/\.{3,}/g, '…');
 
       // 8. Parentheses for X/Instagram accounts: （@... → (@...
       text = text.replace(/（(@[^\）]+)）/g, '($1)');
 
       // 9. Double quotes (curly)
-      text = text.replace(/"/g, '\u201c').replace(/"/g, '\u201d');
-      text = text.replace(/"([^"]+)"/g, '\u201c$1\u201d');
+      text = text.replace(/"([^"\n]+)"/g, '\u201c$1\u201d');
 
       // 10. Numbered list formatting: 「1、」「・①」→「1. 」
       text = text.replace(/^([１-９1-9])、\s*/gm, '$1. ');
@@ -1699,10 +1649,20 @@ Headers:
       text = text.replace(/おとも(?!だち)/g, 'お供');
 
       // 1文字ルールの文脈ガード
-      text = text.replace(/(?<![均対平同優劣高上特一初])等(?!分|量|級)/g, 'など');
+      text = text.replace(/(?<![均対平同優劣高上特一初下二三])等(?!分|量|級|号|賞|品)/g, 'など');
       text = text.replace(/(?<!舞|松|椎|しいたけ|えのき|エノキ)茸/g, 'きのこ');
       text = text.replace(/(?<!牛|豚|カツ|かつ|天|親子|海鮮|うな|鉄火|マグロ|まぐろ|ネギトロ|ねぎとろ|イクラ|いくら|中華|スタミナ|三色|麻婆)丼(?!ぶり)/g, 'どんぶり');
       text = text.replace(/榎(?!本|田|原|林|戸)/g, 'えのき');
+
+      // 誤変換しやすい語の文脈ガード
+      text = text.replace(/おかし(?!(?:い|く|な|かっ|かろ|さ|げ|すぎ|み(?![た])|ゅ|て|た))/g, 'お菓子');
+      text = text.replace(/(?<=手で|細く|細かく|粗く|小さく|食べやすく|縦に|繊維に沿って|半分に|適当に|に|を|で)さく(?=[。、\s\nのと]|$)/g, '割く');
+      text = text.replace(/(?<![生青焦げ油魚泥土かびカビ汗酒煙古面倒うさん嘘粉薬磯乳鉄獣]|けもの|にんにく|ニンニク|ねぎ|ネギ)臭い/g, 'におい');
+      text = text.replace(/(?<![ァ-ヶー])ワタ(?![ァ-ヶー])/g, 'わた');
+      text = text.replace(/(?<!ゴム|木|竹|鉄|金属|シリコン|プラスチック|プラ|もんじゃ|[ァ-ヶー])ヘラ(?![ァ-ヶー])/g, 'ゴムベラ');
+      text = text.replace(/すきな(?!べ)/g, '好きな');
+      text = text.replace(/(?<![遅送])おくら(?![せれなずば])/g, 'オクラ');
+      text = text.replace(/([をでに])さして/g, '$1刺して');
 
       // 行頭の「Aチューブ」等（材料名）のAと日本語の間にスペースを入れる（本文中の「合わせたAを」等は対象外）
       text = text.replace(/^([ \t]*[A-Z])\s?(?=[ぁ-んァ-ン一-龥])/gm, '$1 ');
@@ -1798,7 +1758,6 @@ Headers:
         ['トウモロコシ', 'とうもろこし'],
         ['とうきび', 'とうもろこし'],
         ['ニンニク', 'にんにく'],
-        ['おくら', 'オクラ'],
         ['チュモッパッ', 'チュモッパ'],
         ['ご飯', 'ごはん'],
 
@@ -1855,14 +1814,10 @@ Headers:
         ['泡だて器', '泡立て器'],
         ['混ぜあわせる', '混ぜ合わせる'],
         ['うつす', '移す'],
-        ['さして', '刺して'],
         ['常温にもどす', '室温に戻す'],
         ['生地をいれる', '生地を流し入れる'],
         ['粉をいれる', '粉類を加える'],
-        ['いれ', '入れ'],
-        ['焼き上がる', '焼き上がり'],
         ['していきます', 'します'],
-        ['さく', '割く'],
         ['掛け合わせる', 'かけあわせる'],
         ['切れ込み', '切り込み'],
         ['進む', 'すすむ'],
@@ -1890,7 +1845,6 @@ Headers:
         ['甘ずっぱい', '甘酸っぱい'],
         ['利いた', 'きいた'],
         ['効いた', 'きいた'],
-        ['すきな', '好きな'],
 
         // ---- 副詞・接続詞 ----
         ['早速', 'さっそく'],
@@ -1918,7 +1872,6 @@ Headers:
         ['下さい', 'ください'],
         ['馴染む', 'なじむ'],
         ['匂い', 'におい'],
-        ['臭い', 'におい'],
         ['ニオイ', 'におい'],
         ['蛇腹', 'じゃばら'],
         ['丸ごと', 'まるごと'],
@@ -1939,7 +1892,6 @@ Headers:
         ['パパっと', 'パパッと'],
         ['ぱぱっと', 'パパッと'],
         ['ピッタリ', 'ぴったり'],
-        ['ワタ', 'わた'],
         ['インスタグラム', 'Instagram'],
         ['味つけ', '味付け'],
         ['フォロワー数', 'フォロワー'],
@@ -1948,10 +1900,7 @@ Headers:
         ['ススム', 'すすむ'],
         ['ワット', 'W'],
         ['タンパク質', 'たんぱく質'],
-        ['おかし', 'お菓子'],
         ['カンタン', '簡単'],
-        ['ヘラ', 'ゴムベラ'],
-        ['1／2', '1/2'],
         ['おなか', 'お腹'],
         ['我が家', 'わが家'],
         ['〆', '締め'],
@@ -1972,6 +1921,9 @@ Headers:
         } catch (e) { }
       });
 
+      // wordPairsの「生地をいれる」「粉をいれる」変換後に「いれ」を文脈ガード付きで置換
+      text = text.replace(/(?<![ま])いれ(?=[るてたなまずよられ])/g, '入れ');
+
       // 13. 個 (コ → 個 as unit)
       text = text.replace(/(\d)コ(?=[、。\s\n]|$)/g, '$1個');
 
@@ -1988,6 +1940,9 @@ Headers:
       text = text.replace(/^●/gm, '・');
 
       // 16. 大文字アルファベット+全角文字 → 間にスペース は材料セクションのみ（extractSections内で適用）
+
+      // 退避していたURLを復元
+      text = text.replace(/\uE000URL(\d+)\uE001/g, (_, idx) => urlPlaceholders[Number(idx)]);
 
       return text;
     }
@@ -2080,14 +2035,14 @@ Headers:
         const matEnd = stepIdx > matIdx ? stepIdx : text.length;
         let matText = text.slice(matStart, matEnd).trim();
 
-        // Extract servings from header (e.g. "2人分" or "4人前")
-        const servMatch = matText.match(/^[（(]?([0-9０-９]+[～〜\-]?[0-9０-９]*\s*[人名個杯合]分?[前]?)[）)]?/);
-        if (servMatch) {
-          result.servings = applyRegulations(servMatch[1]);
-          matText = matText.slice(servMatch[0].length).trim();
+        // Extract servings from header or first 2 lines (explicit serving units only)
+        const servHeadMatch = matText.match(/^[（(●・\s]*([0-9０-９]+[～〜\-－]?[0-9０-９]*\s*(?:人分|人前|名分|個分|枚分|本分|杯分|皿分|食分|切れ分)|作りやすい(?:分量|量))[）)\s]*/);
+        if (servHeadMatch) {
+          result.servings = applyRegulations(servHeadMatch[1]);
+          matText = matText.slice(servHeadMatch[0].length).trim();
         } else {
-          // Check in the remaining text
-          const s2 = matText.match(/([0-9０-９]+[～〜\-]?[0-9０-９]*\s*[人名個杯合]分?[前]?)/);
+          const headLines = matText.split('\n').slice(0, 2).join('\n');
+          const s2 = headLines.match(/([0-9０-９]+[～〜\-－]?[0-9０-９]*\s*(?:人分|人前|名分|個分|枚分|本分|杯分|皿分|食分|切れ分)|作りやすい(?:分量|量))/);
           if (s2) result.servings = applyRegulations(s2[1]);
         }
 
@@ -2101,14 +2056,16 @@ Headers:
 
       // STEPS section
       if (stepIdx > -1) {
-        const stepStart = stepIdx;  // ＜作り方＞ ラベルごと含める
+        const stepStart = stepIdx + (stepLabel ? stepLabel.length : 0); // ＜作り方＞ などの見出し文字は除く
         let stepsText = text.slice(stepStart).trim();
 
-        // Look for Q&A or tips after steps
-        const qaMatch = stepsText.search(/Q[．.、]|Q&A|ポイント|アドバイス|コツ|注意|メモ|Tips/i);
-        if (qaMatch > -1) {
-          result.steps = applyRegulations(stepsText.slice(0, qaMatch).trim());
-          const remainder = stepsText.slice(qaMatch).trim();
+        // 行頭の見出しパターンのみで Q&A / ポイント欄を切り分ける（本文中の語句では分割しない）
+        const qaHeadingRe = /\r?\n[ \t]*(?:[★☆●・■◆▼▶※＜<【\[（(]*\s*(?:Q[．.、:\s]|Q&A|Ｑ[．.、:\s]|Ｑ＆Ａ|ポイント|ワンポイント|アドバイス|コツ|注意|メモ|Tips))/i;
+        const qaMatchObj = qaHeadingRe.exec(stepsText);
+        if (qaMatchObj) {
+          const splitIdx = qaMatchObj.index;
+          result.steps = applyRegulations(stepsText.slice(0, splitIdx).trim());
+          const remainder = stepsText.slice(splitIdx).trim();
           // Split Q&A from other content
           const freeMatch = remainder.search(/\n\n\n/);
           if (freeMatch > -1) {
@@ -2244,28 +2201,28 @@ Headers:
         if (bodyEl) break;
       }
 
-      // Try Next.js data (Ameba uses this)
+      // DOMの本文要素から十分に取得できる場合はそちらを優先し、取れない場合のみ #__NEXT_DATA__ を参照
       let bodyText = '';
-
-      const nextScript = doc.querySelector('#__NEXT_DATA__');
-      if (nextScript) {
-        try {
-          const data = JSON.parse(nextScript.textContent);
-          // Traverse to find entry content
-          const entryContent = findDeep(data, 'description') ||
-            findDeep(data, 'content') ||
-            findDeep(data, 'summary');
-          if (entryContent && entryContent.length > 100) {
-            const div = document.createElement('div');
-            div.innerHTML = entryContent;
-            bodyText = div.innerText || div.textContent || '';
-          }
-        } catch (e) { }
+      if (bodyEl) {
+        bodyText = (bodyEl.innerText || bodyEl.textContent || '').trim();
       }
 
-      // Fallback: use DOM body element for text only (images via raw HTML)
-      if (!bodyText && bodyEl) {
-        bodyText = bodyEl.innerText || bodyEl.textContent || '';
+      if (bodyText.length <= 100) {
+        const nextScript = doc.querySelector('#__NEXT_DATA__');
+        if (nextScript) {
+          try {
+            const data = JSON.parse(nextScript.textContent);
+            const entryContent = findDeep(data, 'entryHtml') ||
+              findDeep(data, 'body') ||
+              findDeep(data, 'content') ||
+              findDeep(data, 'description');
+            if (typeof entryContent === 'string' && entryContent.length > 100) {
+              const div = document.createElement('div');
+              div.innerHTML = entryContent;
+              bodyText = (div.innerText || div.textContent || '').trim();
+            }
+          } catch (e) { }
+        }
       }
 
       applyParsedContent(bodyText, title, html);
@@ -2301,6 +2258,7 @@ Headers:
       _rawBodyText = bodyText;
       _rawTitle = title;
       _rawHtml = rawForImages;  // 画像フィルタリング用
+      _uploadedMediaCache.clear();
 
       // Show original
       document.getElementById('originalText').textContent = bodyText;
@@ -2331,13 +2289,6 @@ Headers:
       setStatus(`✅ 取得完了 — タイトル: ${title || '（不明）'} / 画像: ${images.length}枚`, false);
     }
 
-    function getBestImgSrc(img) {
-      return img.getAttribute('data-original') ||
-        img.getAttribute('data-src') ||
-        img.getAttribute('data-lazy-src') ||
-        img.src || '';
-    }
-
     // Deep search in object for a key
     function findDeep(obj, key) {
       if (!obj || typeof obj !== 'object') return null;
@@ -2347,14 +2298,6 @@ Headers:
         if (found) return found;
       }
       return null;
-    }
-
-    function findAllDeep(obj, key, results, depth = 0) {
-      if (depth > 20 || !obj || typeof obj !== 'object') return;
-      if (obj[key]) results.push(obj[key]);
-      for (const k of Object.keys(obj)) {
-        findAllDeep(obj[k], key, results, depth + 1);
-      }
     }
 
     // ============================================================
@@ -2428,8 +2371,8 @@ Headers:
         item.className = 'img-item';
         item.title = 'クリックでダウンロード';
         item.innerHTML = `
-          <img src="${escHtml(url)}" alt="工程写真 ${i + 1}" loading="lazy"
-               onerror="this.parentElement.style.display='none'">
+          <img src="${escHtml(url)}" alt="工程写真 ${i + 1}" loading="lazy" referrerpolicy="no-referrer"
+               onerror="handleImgLoadError(this)">
           <div class="img-num">${i + 1}</div>
           <button class="delete-btn" title="送信対象から除外" onclick="removeImage(${i}, event)">✕</button>
           <div class="copy-url-btn">⬇ クリックでDL</div>
@@ -2437,6 +2380,17 @@ Headers:
         item.addEventListener('click', () => downloadImg(url, i + 1));
         grid.appendChild(item);
       });
+    }
+
+    function handleImgLoadError(imgEl) {
+      const item = imgEl.parentElement;
+      if (!item || item.classList.contains('img-error')) return;
+      item.classList.add('img-error');
+      item.title = '画像を表示できませんでした（不要な場合は右上の×で除外）';
+      const label = document.createElement('div');
+      label.className = 'img-error-label';
+      label.textContent = '読込失敗';
+      item.appendChild(label);
     }
 
     function removeImage(index, event) {
@@ -2449,47 +2403,48 @@ Headers:
 
     // Canvasを用いて画像をリサイズ＆圧縮（JPEG化、最大幅640px、100KB目標）
     async function resizeImageBlob(blob) {
-      return new Promise((resolve, reject) => {
-        const blobUrl = URL.createObjectURL(blob);
-        const img = new Image();
-        img.onload = () => {
-          const targetW = img.naturalWidth >= 300 ? DOWNLOAD_WIDTH : img.naturalWidth;
-          const scale = targetW / img.naturalWidth;
-          const height = Math.round(img.naturalHeight * scale);
-          const canvas = document.createElement('canvas');
-          canvas.width = targetW;
-          canvas.height = height;
-          canvas.getContext('2d').drawImage(img, 0, 0, targetW, height);
+      const blobUrl = URL.createObjectURL(blob);
+      try {
+        return await new Promise((resolve, reject) => {
+          const img = new Image();
+          img.onload = () => {
+            if (!img.naturalWidth || !img.naturalHeight) {
+              reject(new Error('画像サイズが取得できません'));
+              return;
+            }
+            const targetW = img.naturalWidth >= 300 ? DOWNLOAD_WIDTH : img.naturalWidth;
+            const scale = targetW / img.naturalWidth;
+            const height = Math.round(img.naturalHeight * scale);
+            const canvas = document.createElement('canvas');
+            canvas.width = targetW;
+            canvas.height = height;
+            canvas.getContext('2d').drawImage(img, 0, 0, targetW, height);
 
-          // 100KB以下になるまで品質を調整（0.85から0.05刻みで下げる、最低0.5）
-          let quality = 0.85;
-          const getResized = (q) => {
-            canvas.toBlob(b => {
-              if (b && b.size > 100 * 1024 && q > 0.5) {
-                getResized(q - 0.05);
-              } else if (b) {
-                resolve(b);
-              } else {
-                reject(new Error('変換失敗'));
-              }
-            }, 'image/jpeg', q);
+            // 100KB以下になるまで品質を調整（0.85から0.05刻みで下げる、最低0.5）
+            let quality = 0.85;
+            const getResized = (q) => {
+              canvas.toBlob(b => {
+                if (b && b.size > 100 * 1024 && q > 0.5) {
+                  getResized(q - 0.05);
+                } else if (b) {
+                  resolve(b);
+                } else {
+                  reject(new Error('変換失敗'));
+                }
+              }, 'image/jpeg', q);
+            };
+            getResized(quality);
           };
-          getResized(quality);
-        };
-        img.onerror = () => reject(new Error('解析失敗'));
-        img.src = blobUrl;
-      }).finally(() => {
-        // Blob URLを解放してメモリリークを防ぐ
-        // ※Promiseが解決・拒否された後に必ず呼ばれる（ただしURL.createObjectURLで作成したURLは即時破棄してはいけないため、ここで解放）
-      }); // wait, finally() is fine but we need to pass the result.
+          img.onerror = () => reject(new Error('解析失敗'));
+          img.src = blobUrl;
+        });
+      } finally {
+        URL.revokeObjectURL(blobUrl);
+      }
     }
 
     async function downloadImg(url, num) {
-      const proxies = [
-        { name: 'AllOrigins', getUrl: (u) => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}` },
-        { name: 'CodeTabs', getUrl: (u) => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}` },
-        { name: 'CORSProxy.io', getUrl: (u) => 'https://corsproxy.io/?url=' + encodeURIComponent(u) }
-      ];
+      const proxies = getOrderedImageProxies();
 
       let lastError = null;
       let success = false;
@@ -2511,14 +2466,16 @@ Headers:
 
           // 2. Canvasで640px幅にリサイズ・圧縮
           const resizedBlob = await resizeImageBlob(blob);
+          _preferredImageProxyName = proxy.name;
 
           // 3. ダウンロード
           const origName = url.split('/').pop().split('?')[0].replace(/\.\w+$/, '');
           const a = document.createElement('a');
-          a.href = URL.createObjectURL(resizedBlob);
+          const dlUrl = URL.createObjectURL(resizedBlob);
+          a.href = dlUrl;
           a.download = origName + '.jpg';
           a.click();
-          URL.revokeObjectURL(a.href);
+          setTimeout(() => URL.revokeObjectURL(dlUrl), 1000);
 
           showToast(`画像${num}をDLしました (${proxy.name}) ✅`, 'success');
           success = true;
@@ -2574,11 +2531,18 @@ Headers:
       document.getElementById('startMarker').value = '';
       document.getElementById('endMarker').value = '';
       document.getElementById('imgStartMarker').value = '';
+      clearTimeout(_originalTextInputTimer);
       _rawBodyText = '';
       _rawTitle = '';
+      _rawHtml = '';
       _imageUrls = [];
+      _uploadedMediaCache.clear();
       document.getElementById('wpImgBadge').textContent = '0枚';
-      // lead カードはACFフィールド未確認のため対象から除外
+      const wpResultEl = document.getElementById('wpResult');
+      wpResultEl.className = 'wp-result';
+      wpResultEl.textContent = '';
+      wpResultEl.style.display = 'none';
+      // 各カラムを空にして非表示に戻す
       const ids = ['name', 'servings', 'intro', 'ingredients', 'steps', 'onepoint', 'free', 'cooking-time', 'expiration-date'];
       ids.forEach(id => {
         setCol(id, '');
@@ -2593,14 +2557,18 @@ Headers:
       if (e.key === 'Enter') fetchBlog();
     });
 
+    let _originalTextInputTimer = null;
     function onOriginalTextInput() {
-      const text = document.getElementById('originalText').innerText;
-      if (text.length > 10) {
-        _rawBodyText = text;
-        document.getElementById('rangeBar').style.display = '';
-        // Note: Title remains as is or empty if from manual paste
-        reExtract();
-      }
+      clearTimeout(_originalTextInputTimer);
+      _originalTextInputTimer = setTimeout(() => {
+        const text = document.getElementById('originalText').innerText;
+        if (text.length > 10) {
+          _rawBodyText = text;
+          document.getElementById('rangeBar').style.display = '';
+          // Note: Title remains as is or empty if from manual paste
+          reExtract();
+        }
+      }, 500);
     }
 
     // Auto-resize all textareas on user input
