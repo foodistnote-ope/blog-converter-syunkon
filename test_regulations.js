@@ -1,22 +1,35 @@
 const fs = require('fs');
 const path = require('path');
 
-// index.html から applyRegulations 関数を抽出して実行可能にする
+// index.html から applyRegulations / extractSections / buildStepsArray 関数を抽出して実行可能にする
 const htmlPath = path.join(__dirname, 'index.html');
 const htmlContent = fs.readFileSync(htmlPath, 'utf-8');
 
-// function applyRegulations(text) { ... } の部分を正規表現で抽出
-const match = htmlContent.match(/function applyRegulations\(text\) \{[\s\S]*?\n    \}/);
-
-if (!match) {
-  console.error("applyRegulations 関数が見つかりませんでした。");
-  process.exit(1);
+function extractFunction(name, signature) {
+  const escapedSig = signature.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const re = new RegExp(`function ${escapedSig} \\{[\\s\\S]*?\\n    \\}`);
+  const m = htmlContent.match(re);
+  if (!m) {
+    console.error(`${name} 関数が見つかりませんでした。`);
+    process.exit(1);
+  }
+  return m[0];
 }
 
-// 抽出した関数を評価して利用可能にする
-const applyRegulationsStr = match[0];
+const applyRegulationsStr = extractFunction('applyRegulations', 'applyRegulations(text)');
+const extractSectionsStr = extractFunction('extractSections', 'extractSections(text, title)');
+const buildStepsArrayStr = extractFunction('buildStepsArray', 'buildStepsArray(stepsRaw)');
+
 const applyRegulations = new Function(`
   return ${applyRegulationsStr};
+`)();
+
+const extractSections = new Function('applyRegulations', `
+  return ${extractSectionsStr};
+`)(applyRegulations);
+
+const buildStepsArray = new Function(`
+  return ${buildStepsArrayStr};
 `)();
 
 // テストケース定義
@@ -133,7 +146,84 @@ const testCases = [
   { input: "ネギを刻む。", expected: "ねぎを刻む。" },
   { input: "生地をいれる。", expected: "生地を流し入れる。" },
   { input: "粉をいれる。", expected: "粉類を加える。" },
-  { input: "鍋にいれる。", expected: "鍋に入れる。" }
+  { input: "鍋にいれる。", expected: "鍋に入れる。" },
+
+  // 追加17: おかし / お菓子
+  { input: "それはおかしい。", expected: "それはおかしい。" },
+  { input: "おかしな話です。", expected: "おかしな話です。" },
+  { input: "おかしくなった。", expected: "おかしくなった。" },
+  { input: "おかしかった。", expected: "おかしかった。" },
+  { input: "おかしさがある。", expected: "おかしさがある。" },
+  { input: "おかしみがある。", expected: "おかしみがある。" },
+  { input: "おかし作りに使う。", expected: "お菓子作りに使う。" },
+  { input: "おかしを食べる。", expected: "お菓子を食べる。" },
+  { input: "パンもおかしも好き。", expected: "パンもお菓子も好き。" },
+  { input: "おかしみたい。", expected: "お菓子みたい。" },
+
+  // 追加18: ダブルクォート・%・!・?・URL保護
+  { input: '"syunkon"', expected: '\u201csyunkon\u201d' },
+  { input: '"A"と"B"', expected: '\u201cA\u201dと\u201cB\u201d' },
+  { input: "100%", expected: "100％" },
+  { input: "50%オフ", expected: "50％オフ" },
+  { input: "https://ameblo.jp/syunkon/entry-1.html?a=1&b=%20#test!", expected: "https://ameblo.jp/syunkon/entry-1.html?a=1&b=%20#test!" },
+  { input: "10分!", expected: "10分！" },
+  { input: "OK?", expected: "OK？" },
+  { input: "すごい!!!", expected: "すごい！" },
+  { input: "えっ!?", expected: "えっ？" },
+
+  // 追加19: 全角分数スラッシュ
+  { input: "1／2", expected: "1/2" },
+  { input: "1／3", expected: "1/3" },
+  { input: "1／4", expected: "1/4" },
+
+  // 追加20: さく / 割く
+  { input: "さくっと混ぜる。", expected: "さくっと混ぜる。" },
+  { input: "さくさく食感。", expected: "さくさく食感。" },
+  { input: "さくらえびを入れる。", expected: "さくらえびを入れる。" },
+  { input: "ちいさく切る。", expected: "ちいさく切る。" },
+  { input: "手でさく。", expected: "手で割く。" },
+  { input: "ささみを細かくさく", expected: "ささみを細かく割く" },
+
+  // 追加21: いれ / 入れ
+  { input: "といれに行く。", expected: "といれに行く。" },
+  { input: "ていれをする。", expected: "ていれをする。" },
+  { input: "まいれば", expected: "まいれば" },
+
+  // 追加22: 臭い / におい
+  { input: "生臭い", expected: "生臭い" },
+  { input: "青臭い", expected: "青臭い" },
+  { input: "焦げ臭い", expected: "焦げ臭い" },
+  { input: "にんにく臭い", expected: "にんにく臭い" },
+  { input: "臭いが気になる。", expected: "においが気になる。" },
+
+  // 追加23: ワタ / わた
+  { input: "ワタシ", expected: "ワタシ" },
+  { input: "ワタリガニ", expected: "ワタリガニ" },
+  { input: "ピーマンのワタを取る。", expected: "ピーマンのわたを取る。" },
+
+  // 追加24: ヘラ / ゴムベラ
+  { input: "ゴムヘラで混ぜる。", expected: "ゴムヘラで混ぜる。" },
+  { input: "木ヘラで混ぜる。", expected: "木ヘラで混ぜる。" },
+  { input: "シリコンヘラで混ぜる。", expected: "シリコンヘラで混ぜる。" },
+  { input: "ヘラで混ぜる。", expected: "ゴムベラで混ぜる。" },
+
+  // 追加25: すきな / 好きな
+  { input: "すきなべ", expected: "すきなべ" },
+  { input: "すきなだけ", expected: "好きなだけ" },
+
+  // 追加26: おくら / オクラ
+  { input: "おくらばせながら", expected: "おくらばせながら" },
+  { input: "おくらせて", expected: "おくらせて" },
+  { input: "おくらを切る。", expected: "オクラを切る。" },
+
+  // 追加27: さして / 刺して
+  { input: "食べさして", expected: "食べさして" },
+  { input: "さして変わらない。", expected: "さして変わらない。" },
+  { input: "竹串をさして確認する。", expected: "竹串を刺して確認する。" },
+  { input: "フォークでさして穴をあける。", expected: "フォークで刺して穴をあける。" },
+
+  // 追加28: 「焼き上がる→焼き上がり」削除の確認
+  { input: "焼き上がるまで焼く。", expected: "焼き上がるまで焼く。" }
 ];
 
 console.log("=== Notation Rules Test ===");
@@ -156,6 +246,97 @@ testCases.forEach((tc, index) => {
 
 console.log("===========================");
 console.log(`Total: ${testCases.length}, Passed: ${passed}, Failed: ${failed}`);
+
+// extractSections テスト
+console.log("\n=== Extract Sections Test ===");
+let secPassed = 0;
+let secFailed = 0;
+
+function assertEq(label, actual, expected) {
+  if (actual === expected) {
+    console.log(`[PASS] ${label}`);
+    secPassed++;
+  } else {
+    console.log(`[FAIL] ${label}`);
+    console.log(`  Expected: ${JSON.stringify(expected)}`);
+    console.log(`  Actual  : ${JSON.stringify(actual)}`);
+    secFailed++;
+  }
+}
+
+const s1 = extractSections(
+  [
+    "紹介文です。",
+    "＜材料＞",
+    "卵 2個",
+    "米 2合",
+    "＜作り方＞",
+    "1. ここがポイントです。よく混ぜます。",
+    "2. コツはよく混ぜることです。",
+    "3. 焦げないよう注意して焼きます。",
+    "★ポイント",
+    "熱いまま食べる。"
+  ].join("\n"),
+  "テストレシピ"
+);
+assertEq("extractSections: 卵2個/米2合を分量に誤抽出しない", s1.servings, "");
+assertEq("extractSections: ＜作り方＞見出しをsteps先頭に含めない", s1.steps.startsWith("＜作り方＞"), false);
+assertEq("extractSections: 本文中のポイント/コツ/注意で途中分割しない", s1.steps.includes("焦げないよう注意して"), true);
+assertEq("extractSections: 行頭★ポイントでonepointに分割する", s1.onepoint.includes("熱いまま食べる。"), true);
+
+const s2 = extractSections(
+  [
+    "紹介です。",
+    "材料（2人分）",
+    "豚肉 200g",
+    "作り方",
+    "1. 焼く。",
+    "Q. 保存できますか？",
+    "A. 冷蔵3日です。"
+  ].join("\n"),
+  "Q&Aテスト"
+);
+assertEq("extractSections: 材料（2人分）の分量を抽出", s2.servings, "2人分");
+assertEq("extractSections: 作り方見出しを除外", s2.steps, "1. 焼く。");
+assertEq("extractSections: 行頭Q.でonepointへ分割", s2.onepoint, "Q. 保存できますか？\nA. 冷蔵3日です。");
+
+const s3 = extractSections("＜材料＞（10個分）\n薄力粉 100g\n＜作り方＞\n1. 焼く。", "個分テスト");
+assertEq("extractSections: 材料（10個分）の分量を抽出", s3.servings, "10個分");
+
+const s4 = extractSections("＜材料＞\n（作りやすい分量）\n大根 1本\n＜作り方＞\n1. 漬ける。", "作りやすい分量テスト");
+assertEq("extractSections: 作りやすい分量を抽出", s4.servings, "作りやすい分量");
+
+console.log(`Section Total: ${secPassed + secFailed}, Passed: ${secPassed}, Failed: ${secFailed}`);
+
+// buildStepsArray テスト
+console.log("\n=== Build Steps Array Test ===");
+let stepPassed = 0;
+let stepFailed = 0;
+
+function assertDeepEq(label, actual, expected) {
+  const ok = JSON.stringify(actual) === JSON.stringify(expected);
+  if (ok) {
+    console.log(`[PASS] ${label}`);
+    stepPassed++;
+  } else {
+    console.log(`[FAIL] ${label}`);
+    console.log(`  Expected: ${JSON.stringify(expected)}`);
+    console.log(`  Actual  : ${JSON.stringify(actual)}`);
+    stepFailed++;
+  }
+}
+
+assertDeepEq(
+  "buildStepsArray: 空行と＜作り方＞/作り方行を除外",
+  buildStepsArray("＜作り方＞\n\n1. 切る。\n作り方\n2. 焼く。\n   \n【作り方】\n3. 盛る。"),
+  [
+    { recipe_explanation: "1. 切る。" },
+    { recipe_explanation: "2. 焼く。" },
+    { recipe_explanation: "3. 盛る。" }
+  ]
+);
+
+console.log(`BuildSteps Total: ${stepPassed + stepFailed}, Passed: ${stepPassed}, Failed: ${stepFailed}`);
 
 // wordPairs配列の順序衝突チェック（あるルールが、後方のルールの部分文字列になっているケースの検知）
 const wordPairsMatch = htmlContent.match(/const wordPairs = (\[[\s\S]*?\]);/);
@@ -182,6 +363,6 @@ if (wordPairsMatch) {
   console.warn("Could not extract wordPairs for overlap checking.");
 }
 
-if (failed > 0 || overlapFound) {
+if (failed > 0 || secFailed > 0 || stepFailed > 0 || overlapFound) {
   process.exit(1);
 }
