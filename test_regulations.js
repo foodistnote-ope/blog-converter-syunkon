@@ -223,7 +223,31 @@ const testCases = [
   { input: "フォークでさして穴をあける。", expected: "フォークで刺して穴をあける。" },
 
   // 追加28: 「焼き上がる→焼き上がり」削除の確認
-  { input: "焼き上がるまで焼く。", expected: "焼き上がるまで焼く。" }
+  { input: "焼き上がるまで焼く。", expected: "焼き上がるまで焼く。" },
+
+  // 追加29: 半角カッコ → 全角カッコ（アカウント表記 (@...) は半角維持）
+  { input: "みそ(合わせみそ使用)", expected: "みそ（合わせみそ使用）" },
+  { input: "1/6個(400g)", expected: "1/6個（400g）" },
+  { input: "(@syunkon0507)", expected: "(@syunkon0507)" },
+  { input: "（@syunkon0507）", expected: "(@syunkon0507)" },
+
+  // 追加30: 「いれ」の拡張（ちゃ / すぎ / っぱ / ながら）
+  { input: "10gいれちゃってもいい", expected: "10g入れちゃってもいい" },
+  { input: "いれすぎ注意", expected: "入れすぎ注意" },
+  { input: "いれながら混ぜる", expected: "入れながら混ぜる" },
+  { input: "いれっぱなし", expected: "入れっぱなし" },
+
+  // 追加31: 全角1文字の単位記号 → 半角英字（℃ は維持）
+  { input: "2㎝ぐらい", expected: "2cmぐらい" },
+  { input: "5㎜幅", expected: "5mm幅" },
+  { input: "200㎖", expected: "200ml" },
+  { input: "1㎏", expected: "1kg" },
+  { input: "100㏄", expected: "100ml" },
+  { input: "100cc", expected: "100ml" },
+  { input: "100ｃｃ", expected: "100ml" },
+  { input: "100CC", expected: "100ml" },
+  { input: "broccoli", expected: "broccoli" },
+  { input: "180℃", expected: "180℃" }
 ];
 
 console.log("=== Notation Rules Test ===");
@@ -305,6 +329,52 @@ assertEq("extractSections: 材料（10個分）の分量を抽出", s3.servings,
 
 const s4 = extractSections("＜材料＞\n（作りやすい分量）\n大根 1本\n＜作り方＞\n1. 漬ける。", "作りやすい分量テスト");
 assertEq("extractSections: 作りやすい分量を抽出", s4.servings, "作りやすい分量");
+
+const s5 = extractSections(
+  [
+    "紹介文1行目です。",
+    "",
+    "紹介文2行目です。",
+    "＜材料＞",
+    "・白菜…1/6個(400g)",
+    "",
+    "・豚こま切れ肉…150gぐらい",
+    "",
+    "・A みそ(合わせみそ使用)…大さじ1と1/2ぐらい",
+    "",
+    "・チューブのおろしにんにく…2㎝ぐらい。なくてもいい",
+    "",
+    "・バターまたはマーガリン…5gぐらい。10gいれちゃってもいい",
+    "＜作り方＞",
+    "1. 白菜を切る。",
+    "",
+    "2. 炒めてみそ(合わせみそ使用)を加える。",
+    "",
+    "★ポイント",
+    "お好みでどうぞ。"
+  ].join("\n"),
+  "空行詰めテスト"
+);
+assertEq("extractSections: 紹介文の空行（段落区切り）は維持する", s5.intro, "紹介文1行目です。\n\n紹介文2行目です。");
+assertEq(
+  "extractSections: 材料の空行を詰め、カッコ/単位/いれ変換を適用する",
+  s5.ingredients,
+  [
+    "・白菜…1/6個（400g）",
+    "・豚こま切れ肉…150gぐらい",
+    "・A みそ（合わせみそ使用）…大さじ1と1/2ぐらい",
+    "・チューブのおろしにんにく…2cmぐらい。なくてもいい",
+    "・バターまたはマーガリン…5gぐらい。10g入れちゃってもいい"
+  ].join("\n")
+);
+assertEq(
+  "extractSections: 作り方の空行を詰め、カッコ変換を適用する",
+  s5.steps,
+  [
+    "1. 白菜を切る。",
+    "2. 炒めてみそ（合わせみそ使用）を加える。"
+  ].join("\n")
+);
 
 console.log(`Section Total: ${secPassed + secFailed}, Passed: ${secPassed}, Failed: ${secFailed}`);
 
