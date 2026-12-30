@@ -912,6 +912,421 @@
       border-radius: 6px;
       border: 1px solid var(--border);
     }
+
+    /* ===== SHEETS INTEGRATION ===== */
+    .header-actions {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .conn-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface2);
+      color: var(--text2);
+      white-space: nowrap;
+    }
+
+    .conn-badge.connected {
+      border-color: var(--green);
+      background: var(--green-dim);
+      color: #065f46;
+    }
+
+    .conn-badge.error {
+      border-color: var(--accent2);
+      background: rgba(239, 68, 68, 0.08);
+      color: #991b1b;
+    }
+
+    .sheet-config-bar {
+      background: var(--surface2);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .sheet-config-bar.show {
+      display: flex;
+    }
+
+    .sheet-config-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .sheet-config-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text2);
+      white-space: nowrap;
+    }
+
+    .sheet-config-note {
+      font-size: 11.5px;
+      color: var(--text2);
+      line-height: 1.5;
+    }
+
+    .sheet-config-msg {
+      font-size: 12px;
+      color: var(--text2);
+      display: none;
+    }
+
+    .sheet-config-msg.show {
+      display: block;
+    }
+
+    .sheet-config-msg.error {
+      color: #991b1b;
+      font-weight: 500;
+    }
+
+    .sheet-config-msg.success {
+      color: #065f46;
+      font-weight: 500;
+    }
+
+    .candidate-panel {
+      background: var(--surface);
+      border-bottom: 2px solid var(--border);
+      padding: 14px 24px 16px;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .candidate-panel.show {
+      display: flex;
+    }
+
+    .candidate-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .candidate-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .candidate-summary {
+      font-size: 12px;
+      color: var(--text2);
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      line-height: 1.5;
+    }
+
+    .candidate-summary strong {
+      color: var(--text);
+    }
+
+    .candidate-controls {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .cand-select,
+    .cand-search {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 12.5px;
+      outline: none;
+    }
+
+    .cand-select:focus,
+    .cand-search:focus {
+      border-color: var(--accent);
+    }
+
+    .cand-search {
+      min-width: 210px;
+      flex: 1;
+      max-width: 340px;
+    }
+
+    .candidate-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 10px;
+      max-height: 360px;
+      overflow-y: auto;
+      padding: 2px;
+    }
+
+    .candidate-empty {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 24px 12px;
+      color: var(--text2);
+      font-size: 12.5px;
+      background: var(--surface2);
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+    }
+
+    .candidate-card {
+      display: flex;
+      gap: 10px;
+      padding: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      cursor: pointer;
+      transition: border-color .15s, box-shadow .15s, background .15s;
+      box-shadow: var(--shadow);
+      align-items: stretch;
+    }
+
+    .candidate-card:hover {
+      border-color: var(--accent);
+      box-shadow: var(--shadow-md);
+    }
+
+    .candidate-card.active {
+      border: 2px solid var(--accent);
+      background: var(--accent-dim);
+      padding: 9px;
+    }
+
+    .cand-thumb-wrap {
+      width: 72px;
+      height: 72px;
+      flex-shrink: 0;
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      color: var(--text3);
+      text-align: center;
+      position: relative;
+    }
+
+    .cand-thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .cand-thumb-count {
+      position: absolute;
+      bottom: 2px;
+      right: 2px;
+      background: rgba(15, 23, 42, 0.78);
+      color: #fff;
+      font-size: 10px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      line-height: 1.3;
+    }
+
+    .cand-body {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .cand-card-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.4;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .cand-meta {
+      font-size: 11px;
+      color: var(--text2);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .cand-footer {
+      margin-top: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .judge-badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 600;
+      border: 1px solid transparent;
+    }
+
+    .judge-recipe {
+      background: var(--green-dim);
+      color: #065f46;
+      border-color: rgba(16, 185, 129, 0.35);
+    }
+
+    .judge-check {
+      background: rgba(245, 158, 11, 0.12);
+      color: #92400e;
+      border-color: rgba(245, 158, 11, 0.4);
+    }
+
+    .judge-other {
+      background: var(--surface2);
+      color: var(--text2);
+      border-color: var(--border);
+    }
+
+    .judge-sent {
+      background: var(--accent-dim);
+      color: var(--accent);
+      border-color: rgba(37, 99, 235, 0.3);
+    }
+
+    .judge-skip {
+      background: #f1f5f9;
+      color: #64748b;
+      border-color: #cbd5e1;
+    }
+
+    .cand-skip-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text2);
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-size: 11px;
+      font-family: var(--font);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .cand-skip-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .cand-card-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .cand-link-btn {
+      display: inline-block;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--accent);
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-size: 11px;
+      font-family: var(--font);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .cand-link-btn:hover {
+      border-color: var(--accent);
+      background: var(--accent-dim);
+    }
+
+    .candidate-pager {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--text2);
+      flex-wrap: wrap;
+    }
+
+    .pager-btns {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .active-candidate-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: var(--accent-dim);
+      border-bottom: 1px solid rgba(37, 99, 235, 0.25);
+      padding: 9px 24px;
+      font-size: 12px;
+      color: var(--text);
+    }
+
+    .active-candidate-bar.show {
+      display: flex;
+    }
+
+    .active-candidate-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .active-candidate-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .active-candidate-actions a {
+      color: var(--accent);
+      font-weight: 600;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
   </style>
 </head>
 
@@ -919,8 +1334,74 @@
 
   <div class="header">
     <div class="logo">ブログ記事変換ツール <span>山本ゆりさん専用</span></div>
-    <div style="margin-left:auto; display:flex; gap:8px;">
+    <div class="header-actions">
+      <span class="conn-badge" id="sheetConnBadge">シート未接続</span>
+      <button class="btn btn-outline btn-sm" id="toggleCandidatesBtn" onclick="toggleCandidatePanel()">候補一覧</button>
+      <button class="btn btn-outline btn-sm" id="toggleSheetConfigBtn" onclick="toggleSheetConfig()">シート連携設定</button>
       <button class="btn btn-outline btn-sm" onclick="clearAll()">クリア</button>
+    </div>
+  </div>
+
+  <!-- SPREADSHEET INTEGRATION CONFIG BAR -->
+  <div class="sheet-config-bar" id="sheetConfigBar">
+    <div class="sheet-config-row">
+      <span class="sheet-config-label">スプレッドシート連携設定</span>
+      <input class="wp-input" type="text" id="gasUrlInput" placeholder="https://script.google.com/macros/s/.../exec" style="flex:1; min-width:260px;">
+      <input class="wp-input" type="password" id="gasTokenInput" placeholder="Apps Script の API_TOKEN（合言葉）" style="min-width:210px;">
+      <button class="btn btn-sm" id="gasSaveBtn" onclick="saveSheetConfigAndConnect()">保存して接続</button>
+      <button class="btn btn-outline btn-sm" onclick="clearSheetConfig()">設定を消去</button>
+      <button class="btn btn-outline btn-sm" onclick="toggleSheetConfig(false)">閉じる</button>
+    </div>
+    <div class="sheet-config-note">入力したURLと合言葉はお使いのブラウザ内だけに保存され、外部やコードには保存されません。</div>
+    <div class="sheet-config-msg" id="sheetConfigMsg"></div>
+  </div>
+
+  <!-- CANDIDATE ARTICLES PANEL -->
+  <div class="candidate-panel" id="candidatePanel">
+    <div class="candidate-header">
+      <div class="candidate-title">送信候補一覧（スプレッドシート連携）</div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button class="btn btn-outline btn-sm" id="candRefreshBtn" onclick="refreshCandidatePanel()">一覧を更新</button>
+        <button class="btn btn-outline btn-sm" id="candMiniSyncBtn" onclick="runMiniSyncFromUi()">今すぐ5件取得</button>
+        <button class="btn btn-outline btn-sm" onclick="toggleCandidatePanel(false)">折りたたむ</button>
+      </div>
+    </div>
+    <div class="candidate-summary" id="candidateSummary">接続するとスプレッドシートの蓄積状況が表示されます。</div>
+    <div class="candidate-controls">
+      <select class="cand-select" id="candFilter" onchange="loadCandidateList(1)" title="絞り込み">
+        <option value="candidates">送信候補（取得済）</option>
+        <option value="recipe_only">レシピ候補のみ</option>
+        <option value="unsent_with_url">URLあり未送信すべて</option>
+        <option value="sent">送信済み・記事化済み</option>
+        <option value="skipped">見送り</option>
+        <option value="all">すべて</option>
+      </select>
+      <select class="cand-select" id="candSort" onchange="loadCandidateList(1)" title="並び順">
+        <option value="views_desc">表示回数が多い順</option>
+        <option value="date_desc">ブログ公開日が新しい順</option>
+        <option value="row_asc">シート行順</option>
+      </select>
+      <input class="cand-search" type="text" id="candSearch" placeholder="タイトルで絞り込み..." oninput="onCandidateSearchInput()" onkeydown="if(event.key==='Enter')loadCandidateList(1)">
+    </div>
+    <div class="candidate-grid" id="candidateGrid">
+      <div class="candidate-empty">候補一覧はまだ読み込まれていません。</div>
+    </div>
+    <div class="candidate-pager" id="candidatePager">
+      <span id="candPagerInfo">0件</span>
+      <div class="pager-btns">
+        <button class="btn btn-outline btn-sm" id="candPrevBtn" onclick="loadCandidateList(_candidatePage - 1)" disabled>前へ</button>
+        <button class="btn btn-outline btn-sm" id="candNextBtn" onclick="loadCandidateList(_candidatePage + 1)" disabled>次へ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ACTIVE CANDIDATE BAR -->
+  <div class="active-candidate-bar" id="activeCandidateBar">
+    <div class="active-candidate-info" id="activeCandidateInfo"></div>
+    <div class="active-candidate-actions">
+      <a id="activeBlogLink" href="#" target="_blank" rel="noopener">元ブログを開く</a>
+      <button class="btn btn-outline btn-sm" id="activeSkipBtn" onclick="toggleActiveSkip()">この記事を見送り</button>
+      <button class="btn btn-sm" id="activeNextBtn" onclick="openNextCandidate()">次の候補へ</button>
     </div>
   </div>
 
@@ -1346,6 +1827,25 @@
             `ACFフィールド受信キー: ${escHtml(acfKeys)}`,
           );
           showWpResultHtml('success', lines.filter(Boolean).join('<br>'), rawText);
+
+          // スプレッドシート連携が有効な場合、D列(記事ID)へ自動記録（E列には触れない）
+          if (postId !== '?' && hasGasConfig()) {
+            try {
+              const syncRes = await syncSentToSheet(postId, sourceUrl);
+              if (syncRes && syncRes.ok) {
+                lines.push(`スプレッドシート記録完了（行${escHtml(String(syncRes.row))}のD列へ記事ID「${escHtml(String(postId))}」を書き込みました）`);
+                if (_activeSheetItem && _activeSheetItem.blogUrl === sourceUrl) {
+                  _activeSheetItem.wpPostId = String(postId);
+                  _activeSheetItem.status = '送信済';
+                  updateActiveCandidateBar();
+                }
+                refreshCandidatePanel();
+              }
+            } catch (syncErr) {
+              lines.push(`スプレッドシート自動記録は未実施（理由: ${escHtml(syncErr.message)}）`);
+            }
+            showWpResultHtml('success', lines.filter(Boolean).join('<br>'), rawText);
+          }
         } else {
           const code    = data.code    || `HTTP ${res.status}`;
           const message = data.message || '(メッセージなし)';
@@ -2089,6 +2589,10 @@
       const url = document.getElementById('urlInput').value.trim();
       if (!url) { showToast('URLを入力してください', 'error'); return; }
 
+      _activeSheetItem = null;
+      updateActiveCandidateBar();
+      highlightActiveCandidateCard();
+
       setStatus('取得中...', true);
       setFetchBtn(false);
 
@@ -2537,6 +3041,9 @@
       _rawHtml = '';
       _imageUrls = [];
       _uploadedMediaCache.clear();
+      _activeSheetItem = null;
+      updateActiveCandidateBar();
+      highlightActiveCandidateCard();
       document.getElementById('wpImgBadge').textContent = '0枚';
       const wpResultEl = document.getElementById('wpResult');
       wpResultEl.className = 'wp-result';
@@ -2579,6 +3086,544 @@
     // Resize panels
     (function initResize() {
       document.getElementById('toggleArrow').classList.add('open');
+    })();
+
+    // ============================================================
+    // SPREADSHEET INTEGRATION (GAS WEB APP)
+    // ============================================================
+    const GAS_STORAGE_URL_KEY = 'syunkon_gas_url';
+    const GAS_STORAGE_TOKEN_KEY = 'syunkon_gas_token';
+    let _activeSheetItem = null;
+    let _candidateItems = [];
+    let _candidatePage = 1;
+    let _candidateTotalPages = 1;
+    let _candidateLoading = false;
+    let _candSearchTimer = null;
+
+    function getGasConfig() {
+      try {
+        return {
+          url: (localStorage.getItem(GAS_STORAGE_URL_KEY) || '').trim(),
+          token: (localStorage.getItem(GAS_STORAGE_TOKEN_KEY) || '').trim()
+        };
+      } catch (e) {
+        return { url: '', token: '' };
+      }
+    }
+
+    function hasGasConfig() {
+      const cfg = getGasConfig();
+      return !!(cfg.url && cfg.token);
+    }
+
+    function setSheetConnBadge(state, label) {
+      const el = document.getElementById('sheetConnBadge');
+      if (!el) return;
+      el.className = 'conn-badge' + (state ? ' ' + state : '');
+      el.textContent = label;
+    }
+
+    function setSheetConfigMsg(type, msg) {
+      const el = document.getElementById('sheetConfigMsg');
+      if (!el) return;
+      if (!msg) {
+        el.className = 'sheet-config-msg';
+        el.textContent = '';
+        return;
+      }
+      el.className = 'sheet-config-msg show' + (type ? ' ' + type : '');
+      el.textContent = msg;
+    }
+
+    function toggleSheetConfig(forceOpen) {
+      const el = document.getElementById('sheetConfigBar');
+      if (!el) return;
+      const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : !el.classList.contains('show');
+      el.classList.toggle('show', shouldOpen);
+    }
+
+    function toggleCandidatePanel(forceOpen) {
+      const el = document.getElementById('candidatePanel');
+      if (!el) return;
+      const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : !el.classList.contains('show');
+      if (shouldOpen && !hasGasConfig()) {
+        toggleSheetConfig(true);
+        setSheetConfigMsg('', '先に連携URLと合言葉を入力して「保存して接続」を押してください。');
+        return;
+      }
+      el.classList.toggle('show', shouldOpen);
+    }
+
+    async function gasGet(params) {
+      const cfg = getGasConfig();
+      if (!cfg.url || !cfg.token) {
+        throw new Error('スプレッドシート連携設定が未入力です');
+      }
+      const u = new URL(cfg.url);
+      u.searchParams.set('token', cfg.token);
+      Object.keys(params || {}).forEach(k => {
+        if (params[k] !== undefined && params[k] !== null && params[k] !== '') {
+          u.searchParams.set(k, String(params[k]));
+        }
+      });
+      const res = await fetch(u.toString(), { method: 'GET', redirect: 'follow' });
+      if (!res.ok) throw new Error('通信エラー (HTTP ' + res.status + ')');
+      const data = await res.json();
+      if (!data || !data.ok) {
+        throw new Error((data && data.error) || 'APIレスポンスが不正です');
+      }
+      return data;
+    }
+
+    async function gasPost(payload) {
+      const cfg = getGasConfig();
+      if (!cfg.url || !cfg.token) {
+        throw new Error('スプレッドシート連携設定が未入力です');
+      }
+      // CORSプリフライトを避けるため text/plain でJSON文字列を送信
+      const res = await fetch(cfg.url, {
+        method: 'POST',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(Object.assign({}, payload || {}, { token: cfg.token }))
+      });
+      if (!res.ok) throw new Error('通信エラー (HTTP ' + res.status + ')');
+      const data = await res.json();
+      if (!data || !data.ok) {
+        throw new Error((data && data.error) || 'APIレスポンスが不正です');
+      }
+      return data;
+    }
+
+    async function saveSheetConfigAndConnect() {
+      const url = document.getElementById('gasUrlInput').value.trim();
+      const token = document.getElementById('gasTokenInput').value.trim();
+      if (!url || !url.startsWith('https://script.google.com/')) {
+        setSheetConfigMsg('error', 'ウェブアプリURLは https://script.google.com/ で始まるURLを入力してください。');
+        return;
+      }
+      if (!token) {
+        setSheetConfigMsg('error', '合言葉（API_TOKEN）を入力してください。');
+        return;
+      }
+      const btn = document.getElementById('gasSaveBtn');
+      btn.disabled = true;
+      setSheetConfigMsg('', '接続を確認しています...');
+      try {
+        localStorage.setItem(GAS_STORAGE_URL_KEY, url);
+        localStorage.setItem(GAS_STORAGE_TOKEN_KEY, token);
+        await refreshCandidatePanel({ throwOnError: true });
+        setSheetConfigMsg('success', 'スプレッドシートに接続しました。');
+        toggleSheetConfig(false);
+        toggleCandidatePanel(true);
+        showToast('スプレッドシートに接続しました', 'success');
+      } catch (e) {
+        setSheetConnBadge('error', 'シート接続エラー');
+        setSheetConfigMsg('error', '接続に失敗しました: ' + e.message);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function clearSheetConfig() {
+      try {
+        localStorage.removeItem(GAS_STORAGE_URL_KEY);
+        localStorage.removeItem(GAS_STORAGE_TOKEN_KEY);
+      } catch (e) {}
+      document.getElementById('gasUrlInput').value = '';
+      document.getElementById('gasTokenInput').value = '';
+      _candidateItems = [];
+      _candidatePage = 1;
+      _candidateTotalPages = 1;
+      _activeSheetItem = null;
+      updateActiveCandidateBar();
+      document.getElementById('candidatePanel').classList.remove('show');
+      document.getElementById('candidateGrid').innerHTML = '<div class="candidate-empty">候補一覧はまだ読み込まれていません。</div>';
+      document.getElementById('candidateSummary').textContent = '接続するとスプレッドシートの蓄積状況が表示されます。';
+      document.getElementById('candPagerInfo').textContent = '0件';
+      document.getElementById('candPrevBtn').disabled = true;
+      document.getElementById('candNextBtn').disabled = true;
+      setSheetConnBadge('', 'シート未接続');
+      setSheetConfigMsg('', '保存していた連携設定を消去しました。');
+    }
+
+    function renderCandidateSummary(sheetName, s) {
+      const el = document.getElementById('candidateSummary');
+      if (!el || !s) return;
+      const indexText = s.indexDone
+        ? '完了'
+        : `${s.indexNextPage || 1} / ${s.indexMaxPage || '?'} ページ`;
+      el.innerHTML =
+        `<span>対象タブ: <strong>${escHtml(String(sheetName || ''))}</strong></span>` +
+        `<span>全体: <strong>${Number(s.total || 0).toLocaleString()}</strong>件</span>` +
+        `<span>URL補完済: <strong>${Number(s.hasUrl || 0).toLocaleString()}</strong>件（未補完 ${Number(s.emptyUrl || 0).toLocaleString()}件）</span>` +
+        `<span>候補（取得済）: <strong>${Number(s.fetchedCandidates || 0).toLocaleString()}</strong>件（うちレシピ候補 <strong>${Number(s.recipeCandidates || 0).toLocaleString()}</strong>件）</span>` +
+        `<span>送信済: <strong>${Number(s.sent || 0).toLocaleString()}</strong>件</span>` +
+        `<span>見送り: <strong>${Number(s.skipped || 0).toLocaleString()}</strong>件</span>` +
+        `<span>記事索引: <strong>${escHtml(indexText)}</strong></span>`;
+    }
+
+    async function refreshCandidatePanel(options) {
+      const throwOnError = !!(options && options.throwOnError);
+      if (!hasGasConfig()) {
+        setSheetConnBadge('', 'シート未接続');
+        return;
+      }
+      const btn = document.getElementById('candRefreshBtn');
+      if (btn) btn.disabled = true;
+      setSheetConnBadge('', 'シート読込中...');
+      try {
+        const sumData = await gasGet({ action: 'summary' });
+        renderCandidateSummary(sumData.sheetName, sumData.summary);
+        setSheetConnBadge('connected', 'シート接続中');
+        await loadCandidateList(_candidatePage, { throwOnError: true });
+      } catch (e) {
+        setSheetConnBadge('error', 'シート接続エラー');
+        showToast('スプレッドシート読込エラー: ' + e.message, 'error');
+        if (throwOnError) throw e;
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    function onCandidateSearchInput() {
+      clearTimeout(_candSearchTimer);
+      _candSearchTimer = setTimeout(() => loadCandidateList(1), 400);
+    }
+
+    async function loadCandidateList(page, options) {
+      const throwOnError = !!(options && options.throwOnError);
+      if (!hasGasConfig() || _candidateLoading) return;
+      _candidateLoading = true;
+      const targetPage = Math.max(1, Number(page || 1));
+      const filter = document.getElementById('candFilter').value;
+      const sort = document.getElementById('candSort').value;
+      const q = document.getElementById('candSearch').value.trim();
+      const grid = document.getElementById('candidateGrid');
+      grid.innerHTML = '<div class="candidate-empty">候補一覧を読み込んでいます...</div>';
+      try {
+        const data = await gasGet({
+          action: 'list',
+          filter: filter,
+          sort: sort,
+          q: q,
+          page: targetPage,
+          pageSize: 50
+        });
+        _candidateItems = Array.isArray(data.items) ? data.items : [];
+        _candidatePage = Number(data.page || 1);
+        _candidateTotalPages = Math.max(1, Number(data.totalPages || 1));
+        renderCandidateGrid();
+        document.getElementById('candPagerInfo').textContent =
+          `全 ${Number(data.totalFiltered || 0).toLocaleString()}件中 ${_candidateItems.length}件表示（${_candidatePage} / ${_candidateTotalPages} ページ）`;
+        document.getElementById('candPrevBtn').disabled = _candidatePage <= 1;
+        document.getElementById('candNextBtn').disabled = _candidatePage >= _candidateTotalPages;
+      } catch (e) {
+        grid.innerHTML = `<div class="candidate-empty">一覧の読み込みに失敗しました: ${escHtml(e.message)}</div>`;
+        if (throwOnError) throw e;
+      } finally {
+        _candidateLoading = false;
+      }
+    }
+
+    function getStatusBadgeInfo(item) {
+      if (item.status === '送信済') {
+        if (item.wpPostId) return { cls: 'judge-sent', text: '送信済 ID:' + item.wpPostId };
+        if (item.fnPublishedAt) return { cls: 'judge-sent', text: '記事化済 (' + item.fnPublishedAt + ')' };
+        return { cls: 'judge-sent', text: '記事化済' };
+      }
+      if (item.skipped || item.status === '見送り') return { cls: 'judge-skip', text: '見送り' };
+      if (item.recipeJudge === 'レシピ候補') return { cls: 'judge-recipe', text: 'レシピ候補' };
+      if (item.recipeJudge === '要確認') return { cls: 'judge-check', text: '要確認' };
+      if (item.recipeJudge === 'レシピ以外かも') return { cls: 'judge-other', text: 'レシピ以外かも' };
+      if (item.status === 'URL未補完') return { cls: 'judge-other', text: 'URL未補完' };
+      if (item.status === 'エラー') return { cls: 'judge-other', text: '取得エラー' };
+      return { cls: 'judge-other', text: '未取得' };
+    }
+
+    function renderCandidateGrid() {
+      const grid = document.getElementById('candidateGrid');
+      grid.innerHTML = '';
+      if (_candidateItems.length === 0) {
+        grid.innerHTML = '<div class="candidate-empty">条件に一致する記事がありません。</div>';
+        return;
+      }
+
+      _candidateItems.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'candidate-card';
+        card.dataset.blogUrl = item.blogUrl || '';
+        if (_activeSheetItem && item.blogUrl && _activeSheetItem.blogUrl === item.blogUrl) {
+          card.classList.add('active');
+        }
+
+        const thumbWrap = document.createElement('div');
+        thumbWrap.className = 'cand-thumb-wrap';
+        if (item.thumbnailUrl) {
+          const img = document.createElement('img');
+          img.src = item.thumbnailUrl;
+          img.alt = item.title || 'サムネイル';
+          img.loading = 'lazy';
+          img.referrerPolicy = 'no-referrer';
+          img.onerror = function() {
+            thumbWrap.textContent = '画像なし';
+          };
+          thumbWrap.appendChild(img);
+        } else {
+          thumbWrap.textContent = '画像なし';
+        }
+        if (item.imageCount > 0) {
+          const cnt = document.createElement('span');
+          cnt.className = 'cand-thumb-count';
+          cnt.textContent = item.imageCount + '枚';
+          thumbWrap.appendChild(cnt);
+        }
+
+        const body = document.createElement('div');
+        body.className = 'cand-body';
+
+        const titleEl = document.createElement('div');
+        titleEl.className = 'cand-card-title';
+        titleEl.textContent = item.title || '(タイトルなし)';
+        titleEl.title = item.title || '';
+
+        const metaEl = document.createElement('div');
+        metaEl.className = 'cand-meta';
+        const parts = [
+          '表示: ' + Number(item.views || 0).toLocaleString(),
+          item.blogDate ? 'ブログ: ' + item.blogDate : 'ブログ日: -'
+        ];
+        if (item.fnPublishedAt) parts.push('FN公開: ' + item.fnPublishedAt);
+        metaEl.textContent = parts.join(' / ');
+
+        const footer = document.createElement('div');
+        footer.className = 'cand-footer';
+
+        const badgeInfo = getStatusBadgeInfo(item);
+        const badge = document.createElement('span');
+        badge.className = 'judge-badge ' + badgeInfo.cls;
+        badge.textContent = badgeInfo.text;
+        footer.appendChild(badge);
+
+        if (item.blogUrl) {
+          const actions = document.createElement('div');
+          actions.className = 'cand-card-actions';
+
+          const blogLink = document.createElement('a');
+          blogLink.className = 'cand-link-btn';
+          blogLink.href = item.blogUrl;
+          blogLink.target = '_blank';
+          blogLink.rel = 'noopener';
+          blogLink.textContent = '元ブログ';
+          blogLink.addEventListener('click', e => e.stopPropagation());
+          actions.appendChild(blogLink);
+
+          if (item.status !== '送信済') {
+            const skipBtn = document.createElement('button');
+            skipBtn.type = 'button';
+            skipBtn.className = 'cand-skip-btn';
+            const nextSkip = !item.skipped;
+            skipBtn.textContent = item.skipped ? '候補に戻す' : '見送り';
+            skipBtn.addEventListener('click', e => {
+              e.stopPropagation();
+              toggleSkipCandidate(item.blogUrl, nextSkip, item.title || '', false);
+            });
+            actions.appendChild(skipBtn);
+          }
+
+          footer.appendChild(actions);
+        }
+
+        body.appendChild(titleEl);
+        body.appendChild(metaEl);
+        body.appendChild(footer);
+
+        card.appendChild(thumbWrap);
+        card.appendChild(body);
+
+        if (item.blogUrl) {
+          card.addEventListener('click', () => openCandidate(item.row, item.blogUrl));
+        } else {
+          card.style.opacity = '0.65';
+          card.style.cursor = 'default';
+          card.title = 'まだブログURLが補完されていません';
+        }
+        grid.appendChild(card);
+      });
+    }
+
+    function highlightActiveCandidateCard() {
+      const cards = document.querySelectorAll('.candidate-card');
+      cards.forEach(c => {
+        const isActive = !!(_activeSheetItem && _activeSheetItem.blogUrl && c.dataset.blogUrl === _activeSheetItem.blogUrl);
+        c.classList.toggle('active', isActive);
+      });
+    }
+
+    function updateActiveCandidateBar() {
+      const bar = document.getElementById('activeCandidateBar');
+      const info = document.getElementById('activeCandidateInfo');
+      const link = document.getElementById('activeBlogLink');
+      const skipBtn = document.getElementById('activeSkipBtn');
+      if (!bar || !_activeSheetItem) {
+        if (bar) bar.classList.remove('show');
+        return;
+      }
+      const it = _activeSheetItem;
+      const badgeInfo = getStatusBadgeInfo(it);
+      info.innerHTML =
+        `<strong>シート行 ${escHtml(String(it.row || '-'))}</strong>` +
+        `<span>表示回数: ${Number(it.views || 0).toLocaleString()}</span>` +
+        `<span>ブログ公開日: ${escHtml(String(it.blogDate || '-'))}</span>` +
+        `<span class="judge-badge ${escHtml(badgeInfo.cls)}">${escHtml(badgeInfo.text)}</span>`;
+      if (it.blogUrl) {
+        link.href = it.blogUrl;
+        link.style.display = '';
+      } else {
+        link.style.display = 'none';
+      }
+      skipBtn.textContent = it.skipped ? '候補に戻す' : 'この記事を見送り';
+      skipBtn.style.display = it.status === '送信済' ? 'none' : '';
+      bar.classList.add('show');
+    }
+
+    async function openCandidate(row, blogUrl) {
+      if (!blogUrl) {
+        showToast('この記事はまだブログURLが補完されていません', 'error');
+        return;
+      }
+      setStatus('スプレッドシートから記事を読み込み中...', true);
+      try {
+        const detail = await gasGet({ action: 'detail', row: row, url: blogUrl });
+        document.getElementById('urlInput').value = detail.blogUrl || blogUrl;
+        // 記事切替時にマーカー・手動入力欄・前回WP送信結果をリセット
+        document.getElementById('startMarker').value = '';
+        document.getElementById('endMarker').value = '';
+        document.getElementById('imgStartMarker').value = '';
+        setCol('cooking-time', '');
+        setCol('expiration-date', '');
+        const wpResultEl = document.getElementById('wpResult');
+        wpResultEl.className = 'wp-result';
+        wpResultEl.textContent = '';
+        wpResultEl.style.display = 'none';
+
+        applyParsedContent(detail.bodyText || '', detail.title || '', detail.compactHtml || '');
+        if (_imageUrls.length === 0 && Array.isArray(detail.imageUrls) && detail.imageUrls.length > 0) {
+          renderImages(detail.imageUrls);
+        }
+
+        _activeSheetItem = {
+          row: detail.row || row,
+          title: detail.title || '',
+          views: Number(detail.views || 0),
+          blogUrl: detail.blogUrl || blogUrl,
+          wpPostId: detail.wpPostId || '',
+          fnPublishedAt: detail.fnPublishedAt || '',
+          blogDate: detail.blogDate || '',
+          recipeJudge: detail.recipeJudge || '',
+          skipped: !!detail.skipped,
+          status: (detail.wpPostId || detail.fnPublishedAt) ? '送信済' : (detail.skipped ? '見送り' : '候補')
+        };
+        updateActiveCandidateBar();
+        highlightActiveCandidateCard();
+        setStatus(`候補を読み込みました — タイトル: ${detail.title || '(不明)'} / 画像: ${_imageUrls.length}枚`, false);
+        showToast('編集画面に読み込みました', 'success');
+      } catch (e) {
+        setStatus('記事の読み込みに失敗しました: ' + e.message, false);
+        showToast('記事読込エラー: ' + e.message, 'error');
+      }
+    }
+
+    async function toggleSkipCandidate(blogUrl, nextSkipped, title, autoOpenNext) {
+      try {
+        await gasPost({ action: 'setSkip', blogUrl: blogUrl, skipped: nextSkipped, title: title });
+        showToast(nextSkipped ? '見送りに移動しました' : '候補に戻しました', 'success');
+        const nextCandidate = autoOpenNext ? findNextCandidate(blogUrl) : null;
+        if (_activeSheetItem && _activeSheetItem.blogUrl === blogUrl) {
+          _activeSheetItem.skipped = nextSkipped;
+          _activeSheetItem.status = nextSkipped ? '見送り' : '候補';
+          updateActiveCandidateBar();
+        }
+        await refreshCandidatePanel();
+        if (autoOpenNext) {
+          if (nextCandidate) {
+            await openCandidate(nextCandidate.row, nextCandidate.blogUrl);
+          } else {
+            clearAll();
+          }
+        }
+      } catch (e) {
+        showToast('更新エラー: ' + e.message, 'error');
+      }
+    }
+
+    function toggleActiveSkip() {
+      if (!_activeSheetItem || !_activeSheetItem.blogUrl) return;
+      const nextSkip = !_activeSheetItem.skipped;
+      toggleSkipCandidate(_activeSheetItem.blogUrl, nextSkip, _activeSheetItem.title || '', nextSkip);
+    }
+
+    function findNextCandidate(currentUrl) {
+      const idx = _candidateItems.findIndex(it => it.blogUrl === currentUrl);
+      for (let i = idx + 1; i < _candidateItems.length; i++) {
+        const it = _candidateItems[i];
+        if (it.blogUrl && it.status !== '送信済' && !it.skipped) return it;
+      }
+      for (let i = 0; i < idx; i++) {
+        const it = _candidateItems[i];
+        if (it.blogUrl && it.status !== '送信済' && !it.skipped) return it;
+      }
+      return null;
+    }
+
+    function openNextCandidate() {
+      const curUrl = _activeSheetItem ? _activeSheetItem.blogUrl : '';
+      const next = curUrl
+        ? findNextCandidate(curUrl)
+        : _candidateItems.find(it => it.blogUrl && it.status !== '送信済' && !it.skipped);
+      if (!next) {
+        showToast('表示中のページに次の未送信候補がありません', '');
+        return;
+      }
+      openCandidate(next.row, next.blogUrl);
+    }
+
+    async function runMiniSyncFromUi() {
+      const btn = document.getElementById('candMiniSyncBtn');
+      if (btn) btn.disabled = true;
+      showToast('上位5件を取得しています...', '');
+      try {
+        const res = await gasPost({ action: 'runMiniSync' });
+        const r = res.result || {};
+        showToast(`取得完了（成功 ${r.success || 0}件 / 失敗 ${r.failed || 0}件）`, 'success');
+        await refreshCandidatePanel();
+      } catch (e) {
+        showToast('取得エラー: ' + e.message, 'error');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    async function syncSentToSheet(postId, sourceUrl) {
+      const row = (_activeSheetItem && _activeSheetItem.blogUrl === sourceUrl)
+        ? _activeSheetItem.row
+        : 0;
+      return await gasPost({
+        action: 'markSent',
+        row: row,
+        blogUrl: sourceUrl,
+        wpPostId: String(postId)
+      });
+    }
+
+    (function initSheetIntegration() {
+      const cfg = getGasConfig();
+      if (cfg.url) document.getElementById('gasUrlInput').value = cfg.url;
+      if (cfg.token) document.getElementById('gasTokenInput').value = cfg.token;
+      if (cfg.url && cfg.token) {
+        document.getElementById('candidatePanel').classList.add('show');
+        refreshCandidatePanel();
+      }
     })();
   </script>
 </body>
