@@ -2096,6 +2096,19 @@
       };
       text = text.replace(/[ａ-ｚＡ-Ｚ]/g, s => fwMap[s] || s);
 
+      // 2b. 全角1文字の単位記号 → 半角英字（℃ はそのまま維持、㏄ は ml へ統一）
+      const unitCharMap = {
+        '㎝': 'cm',
+        '㎜': 'mm',
+        '㎖': 'ml',
+        '㎏': 'kg',
+        '㏄': 'ml'
+      };
+      text = text.replace(/[㎝㎜㎖㎏㏄]/g, s => unitCharMap[s] || s);
+
+      // 2c. 数字直後の cc（全角由来・大文字含む） → ml へ統一
+      text = text.replace(/(\d+)[ \t]*cc(?![a-zA-Z])/gi, '$1ml');
+
       // 3-5. 記号連続の整理および半角 ! ? % の全角化（URLは退避済み）
       text = text.replace(/[！!]{2,}/g, '！');
       text = text.replace(/[？?]{2,}/g, '？');
@@ -2115,6 +2128,10 @@
       text = text.replace(/・{2,}/g, '…');
       text = text.replace(/。{3,}/g, '…');
       text = text.replace(/\.{3,}/g, '…');
+
+      // 7b. 半角カッコ → 全角カッコ（入れ子1段に対応。直後のルール8で (@account) は半角へ戻す）
+      text = text.replace(/\(([^()\n]+)\)/g, '（$1）');
+      text = text.replace(/\(([^()\n]+)\)/g, '（$1）');
 
       // 8. Parentheses for X/Instagram accounts: （@... → (@...
       text = text.replace(/（(@[^\）]+)）/g, '($1)');
@@ -2422,7 +2439,7 @@
       });
 
       // wordPairsの「生地をいれる」「粉をいれる」変換後に「いれ」を文脈ガード付きで置換
-      text = text.replace(/(?<![ま])いれ(?=[るてたなまずよられ])/g, '入れ');
+      text = text.replace(/(?<![ま])いれ(?=[るてたなまずよられ]|ちゃ|すぎ|っぱ|ながら)/g, '入れ');
 
       // 13. 個 (コ → 個 as unit)
       text = text.replace(/(\d)コ(?=[、。\s\n]|$)/g, '$1個');
@@ -2489,6 +2506,12 @@
         return last;
       }
 
+      // 材料・作り方セクションの空行を詰める
+      function compactLines(str) {
+        if (!str) return '';
+        return str.split('\n').map(l => l.trim()).filter(l => l.length > 0).join('\n');
+      }
+
       // Find LAST occurrence of each marker
       for (const re of matMarkers) {
         const m = lastMatch(re, text);
@@ -2551,7 +2574,7 @@
         ingredients = ingredients.replace(/([A-Z])([ぁ-んァ-ン一-龥])/g, '$1 $2');
         // 行頭の「A 砂糖」等に「・」をつける
         ingredients = ingredients.replace(/^[ \t]*([A-Z])\s/gm, '・$1 ');
-        result.ingredients = ingredients;
+        result.ingredients = compactLines(ingredients);
       }
 
       // STEPS section
@@ -2564,7 +2587,7 @@
         const qaMatchObj = qaHeadingRe.exec(stepsText);
         if (qaMatchObj) {
           const splitIdx = qaMatchObj.index;
-          result.steps = applyRegulations(stepsText.slice(0, splitIdx).trim());
+          result.steps = compactLines(applyRegulations(stepsText.slice(0, splitIdx).trim()));
           const remainder = stepsText.slice(splitIdx).trim();
           // Split Q&A from other content
           const freeMatch = remainder.search(/\n\n\n/);
@@ -2575,7 +2598,7 @@
             result.onepoint = applyRegulations(remainder);
           }
         } else {
-          result.steps = applyRegulations(stepsText);
+          result.steps = compactLines(applyRegulations(stepsText));
         }
       }
 
