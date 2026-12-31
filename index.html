@@ -1077,6 +1077,46 @@
       max-width: 340px;
     }
 
+    .cand-toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      color: var(--text2);
+      font-size: 12.5px;
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+      transition: border-color .15s, background .15s, color .15s;
+    }
+
+    .cand-toggle-label:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .cand-toggle-label.is-active {
+      background: var(--accent-dim);
+      border-color: rgba(37, 99, 235, 0.35);
+      color: var(--accent);
+      font-weight: 500;
+    }
+
+    .cand-toggle-label input[type="checkbox"] {
+      accent-color: var(--accent);
+      width: 14px;
+      height: 14px;
+      cursor: pointer;
+    }
+
+    .cand-toggle-label.is-disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
     .candidate-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
@@ -1398,6 +1438,10 @@
         <option value="12">12月</option>
       </select>
       <input class="cand-search" type="text" id="candSearch" placeholder="タイトルで絞り込み..." oninput="onCandidateSearchInput()" onkeydown="if(event.key==='Enter')loadCandidateList(1)">
+      <label class="cand-toggle-label is-active" id="candExclude2024Label" title="2024年以降に公開されたアメブロ記事を送信候補から除外します（設定はスプレッドシート側へ保存され、いつでも解除できます）">
+        <input type="checkbox" id="candExclude2024" checked onchange="onToggleExclude2024(this)">
+        <span>2024年以降を除外</span>
+      </label>
     </div>
     <div class="candidate-grid" id="candidateGrid">
       <div class="candidate-empty">候補一覧はまだ読み込まれていません。</div>
@@ -3286,12 +3330,27 @@
       setSheetConfigMsg('', '保存していた連携設定を消去しました。');
     }
 
+    function syncExclude2024Ui(enabled) {
+      const cb = document.getElementById('candExclude2024');
+      const label = document.getElementById('candExclude2024Label');
+      const isEnabled = !!enabled;
+      if (cb) cb.checked = isEnabled;
+      if (label) label.classList.toggle('is-active', isEnabled);
+    }
+
     function renderCandidateSummary(sheetName, s) {
       const el = document.getElementById('candidateSummary');
       if (!el || !s) return;
       const indexText = s.indexDone
         ? '完了'
         : `${s.indexNextPage || 1} / ${s.indexMaxPage || '?'} ページ`;
+      let yearSpan = '';
+      if (typeof s.excludeFrom2024 === 'boolean') {
+        syncExclude2024Ui(s.excludeFrom2024);
+        yearSpan = s.excludeFrom2024
+          ? `<span>2024年以降: <strong>除外中（${Number(s.excludedByYear || 0).toLocaleString()}件を非表示）</strong></span>`
+          : `<span>2024年以降: <strong>表示中</strong></span>`;
+      }
       el.innerHTML =
         `<span>対象タブ: <strong>${escHtml(String(sheetName || ''))}</strong></span>` +
         `<span>全体: <strong>${Number(s.total || 0).toLocaleString()}</strong>件</span>` +
@@ -3299,6 +3358,7 @@
         `<span>候補（取得済）: <strong>${Number(s.fetchedCandidates || 0).toLocaleString()}</strong>件（うちレシピ候補 <strong>${Number(s.recipeCandidates || 0).toLocaleString()}</strong>件）</span>` +
         `<span>送信済: <strong>${Number(s.sent || 0).toLocaleString()}</strong>件</span>` +
         `<span>見送り: <strong>${Number(s.skipped || 0).toLocaleString()}</strong>件</span>` +
+        yearSpan +
         `<span>記事索引: <strong>${escHtml(indexText)}</strong></span>`;
     }
 
@@ -3351,6 +3411,9 @@
           page: targetPage,
           pageSize: 50
         });
+        if (typeof data.excludeFrom2024 === 'boolean') {
+          syncExclude2024Ui(data.excludeFrom2024);
+        }
         _candidateItems = Array.isArray(data.items) ? data.items : [];
         _candidatePage = Number(data.page || 1);
         _candidateTotalPages = Math.max(1, Number(data.totalPages || 1));
@@ -3364,6 +3427,50 @@
         if (throwOnError) throw e;
       } finally {
         _candidateLoading = false;
+      }
+    }
+
+    async function onToggleExclude2024(checkbox) {
+      if (!checkbox) return;
+      if (!hasGasConfig()) {
+        checkbox.checked = true;
+        syncExclude2024Ui(true);
+        showToast('先にスプレッドシートへ接続してください', 'error');
+        return;
+      }
+      const nextEnabled = !!checkbox.checked;
+      if (!nextEnabled) {
+        const ok = window.confirm(
+          '2024年以降のアメブロ記事も候補一覧に表示しますか？\n（この設定はスプレッドシート側に保存され、再度チェックを入れればいつでも除外に戻せます）'
+        );
+        if (!ok) {
+          checkbox.checked = true;
+          syncExclude2024Ui(true);
+          return;
+        }
+      }
+      const label = document.getElementById('candExclude2024Label');
+      checkbox.disabled = true;
+      if (label) label.classList.add('is-disabled');
+      try {
+        const res = await gasPost({ action: 'setExcludeFrom2024', enabled: nextEnabled });
+        const saved = !!res.excludeFrom2024;
+        syncExclude2024Ui(saved);
+        _candidatePage = 1;
+        showToast(
+          saved
+            ? '2024年以降のアメブロ記事を候補から除外しました'
+            : '2024年以降の除外を解除しました',
+          'success'
+        );
+        await refreshCandidatePanel();
+      } catch (e) {
+        checkbox.checked = !nextEnabled;
+        syncExclude2024Ui(!nextEnabled);
+        showToast('設定の切り替えに失敗しました: ' + e.message, 'error');
+      } finally {
+        checkbox.disabled = false;
+        if (label) label.classList.remove('is-disabled');
       }
     }
 
