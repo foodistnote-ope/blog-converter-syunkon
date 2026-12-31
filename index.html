@@ -1381,6 +1381,21 @@
         <option value="date_desc">ブログ公開日が新しい順</option>
         <option value="row_asc">シート行順</option>
       </select>
+      <select class="cand-select" id="candMonth" onchange="loadCandidateList(1)" title="ブログ公開月で絞り込み">
+        <option value="">すべての月</option>
+        <option value="01">1月</option>
+        <option value="02">2月</option>
+        <option value="03">3月</option>
+        <option value="04">4月</option>
+        <option value="05">5月</option>
+        <option value="06">6月</option>
+        <option value="07">7月</option>
+        <option value="08">8月</option>
+        <option value="09">9月</option>
+        <option value="10">10月</option>
+        <option value="11">11月</option>
+        <option value="12">12月</option>
+      </select>
       <input class="cand-search" type="text" id="candSearch" placeholder="タイトルで絞り込み..." oninput="onCandidateSearchInput()" onkeydown="if(event.key==='Enter')loadCandidateList(1)">
     </div>
     <div class="candidate-grid" id="candidateGrid">
@@ -3321,6 +3336,7 @@
       const targetPage = Math.max(1, Number(page || 1));
       const filter = document.getElementById('candFilter').value;
       const sort = document.getElementById('candSort').value;
+      const month = document.getElementById('candMonth').value;
       const q = document.getElementById('candSearch').value.trim();
       const grid = document.getElementById('candidateGrid');
       grid.innerHTML = '<div class="candidate-empty">候補一覧を読み込んでいます...</div>';
@@ -3329,6 +3345,7 @@
           action: 'list',
           filter: filter,
           sort: sort,
+          month: month,
           q: q,
           page: targetPage,
           pageSize: 50
