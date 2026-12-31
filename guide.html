@@ -521,7 +521,7 @@
       <ol class="flow-steps">
         <li><span class="step-badge">STEP 1</span><span>Google Apps Script がアメブロの記事一覧を集め、<code>_アメブロ記事索引</code> タブへ見出し辞書（タイトル・URL・公開日のみ）を作成します。全ページを集め終えると索引巡回は完了します（完了後に新しく投稿された記事の自動追加は対象外です）。</span></li>
         <li><span class="step-badge">STEP 2</span><span>索引のタイトルとメイン一覧タブのA列（記事タイトル）を照合し、<strong>空欄のC列（ブログURL）だけ</strong>を自動で埋めます。</span></li>
-        <li><span class="step-badge">STEP 3</span><span><strong>メイン一覧タブに記載されている記事のうち</strong>、URLがあり未記事化（D列・F列がどちらも空）の記事だけを表示回数が多い順に取得し、<code>_取得済みデータ</code> タブへ保存します（一覧にない記事は取得・表示されません）。</span></li>
+        <li><span class="step-badge">STEP 3</span><span><strong>メイン一覧タブに記載されている記事のうち</strong>、URLがあり未記事化（D列・F列が空）で、かつ先行管理タブ（別タブ）でも記事化済み・対応しない扱いになっていない記事だけを表示回数が多い順に取得し、<code>_取得済みデータ</code> タブへ保存します（一覧にない記事は取得・表示されません）。</span></li>
         <li><span class="step-badge">STEP 4</span><span>ツール画面（<code>index.html</code>）で候補一覧から記事をクリックすると、表記統一・空行詰め・工程写真抽出が終わった状態で開きます。</span></li>
         <li><span class="step-badge">STEP 5</span><span>「WordPressへ下書き投稿」が成功すると、返ってきた投稿IDをメイン一覧タブの<strong>D列のみ</strong>へ自動記録し、候補から外れます。</span></li>
       </ol>
@@ -633,8 +633,8 @@
       </div>
 
       <div class="callout callout-info">
-        <strong>記事化済みの判定ルール</strong>
-        「<strong>D列（記事ID）</strong>」または「<strong>F列（公開日）</strong>」の<strong>どちらかに入力がある行</strong>は、すべて記事化済みとして候補一覧（送信候補・レシピ候補のみ・URLあり未送信すべて）から自動で外れます。確認したいときだけ、絞り込みを「送信済み・記事化済み」に切り替えてください。
+        <strong>記事化済み・対象外の自動除外ルール</strong>
+        「<strong>D列（記事ID）</strong>」または「<strong>F列（公開日）</strong>」の<strong>どちらかに入力がある行</strong>は、すべて記事化済みとして候補一覧（送信候補・レシピ候補のみ・URLあり未送信すべて）から自動で外れます。あわせて、スプレッドシート内の<strong>先行管理タブ（別タブ・読み取り専用）</strong>も自動で照合し、別タブ側で記事化済み（記事ID・公開日あり）または対象外（対応しない・グレー背景）になっている記事がメイン一覧タブにも重複している場合は、候補一覧・自動取得から自動除外します（重複記事化・PR案件の誤記事化を防止）。確認したいときだけ、絞り込みを「送信済み・記事化済み」または「見送り」に切り替えてください。
       </div>
     </section>
 
