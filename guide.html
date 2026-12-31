@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>仕様・しくみガイド｜ブログ記事変換ツール</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232563eb'/><path d='M28 32h44v8H28zm0 16h44v8H28zm0 16h28v8H28z' fill='%23fff'/></svg>">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;600;700&family=Inter:wght@400;500;600&display=swap"
+    rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface2: #f8fafc;
+      --border: #e2e8f0;
+      --accent: #2563eb;
+      --accent-dim: rgba(37, 99, 235, 0.08);
+      --accent2: #ef4444;
+      --accent2-dim: rgba(239, 68, 68, 0.08);
+      --green: #10b981;
+      --green-dim: rgba(16, 185, 129, 0.09);
+      --amber: #b45309;
+      --amber-dim: rgba(245, 158, 11, 0.12);
+      --text: #0f172a;
+      --text2: #475569;
+      --text3: #94a3b8;
+      --radius: 12px;
+      --font: 'Noto Sans JP', 'Inter', sans-serif;
+      --shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.08), 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      font-size: 14px;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      line-height: 1.75;
+      min-height: 100vh;
+    }
+
+    .header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: var(--shadow);
+      flex-wrap: wrap;
+    }
+
+    .logo {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: -0.2px;
+    }
+
+    .logo span {
+      color: var(--text2);
+      font-weight: 400;
+      font-size: 13px;
+      margin-left: 8px;
+    }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text2);
+      font-size: 12.5px;
+      font-weight: 500;
+      text-decoration: none;
+      transition: border-color .15s, color .15s;
+    }
+
+    .back-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 24px 20px 64px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 24px;
+      box-shadow: var(--shadow);
+    }
+
+    .card h2 {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 2px solid var(--accent-dim);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sec-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .card h3 {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      margin: 16px 0 8px;
+    }
+
+    .lead {
+      color: var(--text2);
+      font-size: 13.5px;
+      margin-bottom: 10px;
+    }
+
+    .toc {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .toc a {
+      display: block;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 500;
+      transition: border-color .15s, color .15s, background .15s;
+    }
+
+    .toc a:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-dim);
+    }
+
+    .diagram-wrap {
+      overflow-x: auto;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin: 12px 0 16px;
+    }
+
+    .diagram-wrap svg {
+      display: block;
+      margin: 0 auto;
+      min-width: 780px;
+      max-width: 100%;
+      height: auto;
+    }
+
+    .flow-steps {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .flow-steps li {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-size: 13px;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .step-badge {
+      display: inline-block;
+      min-width: 58px;
+      text-align: center;
+      background: var(--accent-dim);
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 700;
+      border-radius: 999px;
+      padding: 2px 8px;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .callout {
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin: 12px 0;
+      font-size: 13px;
+      line-height: 1.7;
+      border: 1px solid transparent;
+    }
+
+    .callout strong {
+      display: block;
+      margin-bottom: 4px;
+      font-size: 13px;
+    }
+
+    .callout-danger {
+      background: var(--accent2-dim);
+      border-color: rgba(239, 68, 68, 0.35);
+      color: #7f1d1d;
+    }
+
+    .callout-info {
+      background: var(--accent-dim);
+      border-color: rgba(37, 99, 235, 0.28);
+      color: #1e3a8a;
+    }
+
+    .callout-ok {
+      background: var(--green-dim);
+      border-color: rgba(16, 185, 129, 0.35);
+      color: #065f46;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      margin: 10px 0;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th, td {
+      border: 1px solid var(--border);
+      padding: 9px 12px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--surface2);
+      color: var(--text2);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .pill-read {
+      background: var(--surface2);
+      color: var(--text2);
+      border: 1px solid var(--border);
+    }
+
+    .pill-fill {
+      background: var(--accent-dim);
+      color: var(--accent);
+      border: 1px solid rgba(37, 99, 235, 0.3);
+    }
+
+    .pill-write {
+      background: var(--green-dim);
+      color: #065f46;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+
+    .pill-lock {
+      background: var(--accent2-dim);
+      color: #991b1b;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+    }
+
+    .pill-warn {
+      background: var(--amber-dim);
+      color: var(--amber);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+    }
+
+    ul.clean-list, ol.clean-list {
+      padding-left: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--text);
+    }
+
+    code {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 1px 5px;
+      font-size: 12px;
+      font-family: Consolas, 'Courier New', monospace;
+      color: #0f172a;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 12px;
+      margin-top: 8px;
+    }
+
+    .mini-box {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      font-size: 13px;
+    }
+
+    .mini-box h4 {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+
+    .footer {
+      text-align: center;
+      font-size: 12px;
+      color: var(--text2);
+      margin-top: 8px;
+    }
+
+    @media (max-width: 640px) {
+      .container { padding: 16px 12px 48px; }
+      .card { padding: 16px; }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header class="header">
+    <div class="logo">ブログ記事変換ツール <span>仕様・しくみガイド</span></div>
+    <a class="back-btn" href="index.html">ツール画面へ戻る</a>
+  </header>
+
+  <main class="container">
+
+    <section class="card">
+      <p class="lead">
+        このページでは、ブログ記事変換ツールと Google スプレッドシート・Apps Script・WordPress の連携のしくみ、消してはいけないタブ、各列の保護ルール、日々の運用手順をまとめています。
+      </p>
+      <nav class="toc" aria-label="目次">
+        <a href="#sec-arch">1. システム全体構成図</a>
+        <a href="#sec-tabs">2. スプレッドシート 3タブの役割</a>
+        <a href="#sec-cols">3. メイン一覧タブ 列ごとのルール</a>
+        <a href="#sec-skip">4. 「見送り」と絞り込みのしくみ</a>
+        <a href="#sec-batch">5. 自動蓄積スケジュールと停止方法</a>
+        <a href="#sec-format">6. 自動整形・表記統一・画像処理</a>
+        <a href="#sec-security">7. 初回設定とセキュリティ</a>
+      </nav>
+    </section>
+
+    <!-- 1. システム全体構成図 -->
+    <section class="card" id="sec-arch">
+      <h2><span class="sec-num">1</span>システム全体構成図</h2>
+      <p class="lead">
+        アメブロからの記事収集・URL補完・本文保存は Google 側で自動的に進み、ツール画面では「良い記事を選んで微調整し、WordPress へ下書き送信する」操作だけに集中できる構成です。
+      </p>
+
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 920 364" width="920" height="364" role="img" aria-label="システム全体構成図">
+          <defs>
+            <marker id="arrowBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+            </marker>
+            <marker id="arrowGreen" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#10b981"/>
+            </marker>
+            <marker id="arrowSlate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+            </marker>
+          </defs>
+
+          <!-- Background lane labels -->
+          <rect x="12" y="14" width="168" height="326" rx="12" fill="#f8fafc" stroke="#e2e8f0"/>
+          <text x="96" y="36" text-anchor="middle" font-size="11" font-weight="700" fill="#64748b">情報源</text>
+
+          <rect x="200" y="14" width="320" height="326" rx="12" fill="#eff6ff" stroke="#bfdbfe"/>
+          <text x="360" y="36" text-anchor="middle" font-size="11" font-weight="700" fill="#1d4ed8">Google 側（自動収集・保管庫）</text>
+
+          <rect x="540" y="14" width="184" height="326" rx="12" fill="#f8fafc" stroke="#e2e8f0"/>
+          <text x="632" y="36" text-anchor="middle" font-size="11" font-weight="700" fill="#64748b">ブラウザ画面</text>
+
+          <rect x="744" y="14" width="164" height="326" rx="12" fill="#ecfdf5" stroke="#a7f3d0"/>
+          <text x="826" y="36" text-anchor="middle" font-size="11" font-weight="700" fill="#047857">投稿先</text>
+
+          <!-- Box 1: Ameblo -->
+          <rect x="28" y="88" width="136" height="96" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+          <text x="96" y="118" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">[1] 山本ゆりさん</text>
+          <text x="96" y="136" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">アメブロ</text>
+          <text x="96" y="158" text-anchor="middle" font-size="10.5" fill="#475569">記事一覧ページ</text>
+          <text x="96" y="173" text-anchor="middle" font-size="10.5" fill="#475569">個別記事・工程写真</text>
+
+          <!-- Box 2: GAS -->
+          <rect x="220" y="58" width="280" height="82" rx="10" fill="#ffffff" stroke="#2563eb" stroke-width="1.8"/>
+          <text x="360" y="82" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e3a8a">[2] Google Apps Script</text>
+          <text x="360" y="102" text-anchor="middle" font-size="10.5" fill="#334155">自動蓄積（初回15分おき→完了後月1回）</text>
+          <text x="360" y="120" text-anchor="middle" font-size="10.5" fill="#334155">連携 API（合言葉トークンで認証チェック）</text>
+
+          <!-- Box 3: Spreadsheet -->
+          <rect x="220" y="172" width="280" height="154" rx="10" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
+          <text x="360" y="194" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">[3] Google スプレッドシート</text>
+
+          <rect x="232" y="204" width="256" height="40" rx="6" fill="#f8fafc" stroke="#cbd5e1"/>
+          <text x="360" y="220" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">メイン一覧タブ</text>
+          <text x="360" y="236" text-anchor="middle" font-size="9.5" fill="#475569">C列補完 / D列書込 / E列保護 / F列除外</text>
+
+          <rect x="232" y="252" width="256" height="28" rx="6" fill="#eff6ff" stroke="#93c5fd"/>
+          <text x="360" y="270" text-anchor="middle" font-size="10" font-weight="600" fill="#1e40af">_アメブロ記事索引（削除不可・非表示OK）</text>
+
+          <rect x="232" y="288" width="256" height="28" rx="6" fill="#eff6ff" stroke="#93c5fd"/>
+          <text x="360" y="306" text-anchor="middle" font-size="10" font-weight="600" fill="#1e40af">_取得済みデータ（本文・写真・H列見送り）</text>
+
+          <!-- Box 4: Web Tool -->
+          <rect x="556" y="76" width="152" height="156" rx="10" fill="#ffffff" stroke="#2563eb" stroke-width="1.8"/>
+          <text x="632" y="102" text-anchor="middle" font-size="12" font-weight="700" fill="#1e3a8a">[4] 変換ツール</text>
+          <text x="632" y="119" text-anchor="middle" font-size="11" font-weight="600" fill="#475569">index.html</text>
+          <text x="632" y="143" text-anchor="middle" font-size="10.5" fill="#334155">候補一覧・公開月絞込</text>
+          <text x="632" y="161" text-anchor="middle" font-size="10.5" fill="#334155">表記統一・空行詰め</text>
+          <text x="632" y="179" text-anchor="middle" font-size="10.5" fill="#334155">写真選別・リサイズ</text>
+          <text x="632" y="197" text-anchor="middle" font-size="10.5" fill="#334155">ペイロード確認</text>
+          <text x="632" y="218" text-anchor="middle" font-size="10" fill="#64748b">設定はブラウザ内保存</text>
+
+          <!-- LocalStorage note box -->
+          <rect x="556" y="250" width="152" height="54" rx="8" fill="#fefce8" stroke="#fde047"/>
+          <text x="632" y="272" text-anchor="middle" font-size="10.5" font-weight="700" fill="#854d0e">ブラウザ内のみ保存</text>
+          <text x="632" y="290" text-anchor="middle" font-size="10" fill="#713f12">連携URL / 合言葉</text>
+
+          <!-- Box 5: WordPress -->
+          <rect x="760" y="96" width="132" height="114" rx="10" fill="#ffffff" stroke="#10b981" stroke-width="1.8"/>
+          <text x="826" y="128" text-anchor="middle" font-size="12" font-weight="700" fill="#065f46">[5] WordPress</text>
+          <text x="826" y="150" text-anchor="middle" font-size="10.5" fill="#334155">フーディストノート</text>
+          <text x="826" y="168" text-anchor="middle" font-size="10.5" fill="#334155">recipe 下書き作成</text>
+          <text x="826" y="186" text-anchor="middle" font-size="10.5" fill="#334155">画像アップロード</text>
+
+          <!-- Arrows -->
+          <!-- Ameblo -> GAS -->
+          <line x1="164" y1="112" x2="218" y2="100" stroke="#2563eb" stroke-width="2" marker-end="url(#arrowBlue)"/>
+          <text x="190" y="88" text-anchor="middle" font-size="9" font-weight="600" fill="#1d4ed8">自動取得</text>
+          <text x="190" y="99" text-anchor="middle" font-size="8.5" font-weight="600" fill="#1d4ed8">(完了後月1回)</text>
+
+          <!-- GAS <-> Spreadsheet -->
+          <line x1="360" y1="140" x2="360" y2="170" stroke="#475569" stroke-width="2" marker-start="url(#arrowSlate)" marker-end="url(#arrowSlate)"/>
+          <text x="412" y="159" font-size="9.5" font-weight="600" fill="#475569">読み書き</text>
+
+          <!-- GAS <-> Web Tool -->
+          <line x1="500" y1="98" x2="554" y2="122" stroke="#2563eb" stroke-width="2" marker-start="url(#arrowBlue)" marker-end="url(#arrowBlue)"/>
+          <text x="528" y="88" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1d4ed8">候補取得</text>
+          <text x="528" y="142" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1d4ed8">ID/見送り</text>
+
+          <!-- Web Tool -> WordPress -->
+          <line x1="708" y1="152" x2="758" y2="152" stroke="#10b981" stroke-width="2" marker-end="url(#arrowGreen)"/>
+          <text x="733" y="141" text-anchor="middle" font-size="9.5" font-weight="600" fill="#047857">下書き</text>
+
+          <!-- WordPress -> Web Tool (postId return) -->
+          <line x1="758" y1="176" x2="708" y2="176" stroke="#10b981" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrowGreen)"/>
+          <text x="733" y="191" text-anchor="middle" font-size="9.5" fill="#047857">記事ID</text>
+
+          <!-- Ameblo -> Web Tool fallback note -->
+          <path d="M 96 184 L 96 334 L 632 334 L 632 306" fill="none" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4 3"/>
+          <text x="360" y="352" text-anchor="middle" font-size="9.5" fill="#64748b">※従来の「URLを1件直接入力して取得」機能もそのまま利用できます</text>
+        </svg>
+      </div>
+
+      <ol class="flow-steps">
+        <li><span class="step-badge">STEP 1</span><span>Google Apps Script がアメブロの記事一覧を集め、<code>_アメブロ記事索引</code> タブへ見出し辞書（タイトル・URL・公開日のみ）を作成します。全ページを集め終えると索引巡回は完了します（完了後に新しく投稿された記事の自動追加は対象外です）。</span></li>
+        <li><span class="step-badge">STEP 2</span><span>索引のタイトルとメイン一覧タブのA列（記事タイトル）を照合し、<strong>空欄のC列（ブログURL）だけ</strong>を自動で埋めます。</span></li>
+        <li><span class="step-badge">STEP 3</span><span><strong>メイン一覧タブに記載されている記事のうち</strong>、URLがあり未記事化（D列・F列がどちらも空）の記事だけを表示回数が多い順に取得し、<code>_取得済みデータ</code> タブへ保存します（一覧にない記事は取得・表示されません）。</span></li>
+        <li><span class="step-badge">STEP 4</span><span>ツール画面（<code>index.html</code>）で候補一覧から記事をクリックすると、表記統一・空行詰め・工程写真抽出が終わった状態で開きます。</span></li>
+        <li><span class="step-badge">STEP 5</span><span>「WordPressへ下書き投稿」が成功すると、返ってきた投稿IDをメイン一覧タブの<strong>D列のみ</strong>へ自動記録し、候補から外れます。</span></li>
+      </ol>
+    </section>
+
+    <!-- 2. 3タブの役割 -->
+    <section class="card" id="sec-tabs">
+      <h2><span class="sec-num">2</span>スプレッドシート 3つのタブの役割</h2>
+
+      <div class="callout callout-danger">
+        <strong>重要：裏方タブ2枚は削除しないでください</strong>
+        <code>_取得済みデータ</code> と <code>_アメブロ記事索引</code> は、自動収集したデータや「見送り」の記録を保管する大切なタブです。普段スプレッドシートを見るときにタブが増えて気になる場合は、タブを右クリックして<strong>「シートを非表示」</strong>にしてください。非表示にしても自動蓄積・ツール連携は問題なく動作します。
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>タブ名</th>
+              <th>役割</th>
+              <th>入っている主なデータ</th>
+              <th>削除した場合の影響</th>
+              <th>非表示</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>メイン一覧タブ</strong><br><span style="font-size:11px;color:#64748b;">（既存の対象タブ）</span></td>
+              <td>普段お使いの管理台帳・候補リストの元データ</td>
+              <td>ブログ記事タイトル、表示回数、ブログURL、記事ID、記事URL（数式）、公開日</td>
+              <td>ツール全体が動かなくなります</td>
+              <td>表示推奨</td>
+            </tr>
+            <tr>
+              <td><code>_アメブロ記事索引</code><br><span class="pill pill-lock">削除不可</span></td>
+              <td>アメブロ全記事のタイトル・URL・公開日の辞書（本文・写真は入っておらず、ツール画面の候補一覧にも表示されません）</td>
+              <td>記事ID、タイトル、正規化タイトル、ブログURL、ブログ公開日、取得日時</td>
+              <td>C列の空欄URL自動補完や、未取得行のブログ公開日参照ができなくなります</td>
+              <td><span class="pill pill-write">非表示OK</span></td>
+            </tr>
+            <tr>
+              <td><code>_取得済みデータ</code><br><span class="pill pill-lock">削除不可</span></td>
+              <td>事前取得した記事データと「見送り」記録の保管庫</td>
+              <td>ブログURL、取得状態、ブログ公開日、タイトル、レシピ判定、サムネイルURL、画像枚数、<strong>見送り（H列）</strong>、本文テキスト、本文HTML抜粋、画像URL一覧JSON</td>
+              <td>事前取得のやり直しが発生するほか、<strong>これまでの「見送り」記録がすべて消えます</strong></td>
+              <td><span class="pill pill-write">非表示OK</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 3. メイン一覧タブ 列ごとのルール -->
+    <section class="card" id="sec-cols">
+      <h2><span class="sec-num">3</span>メイン一覧タブ 列ごとの読み書きルール（A〜F列）</h2>
+      <p class="lead">
+        既存の表や関数を壊さないよう、スクリプトとツールが触れる列・触れない列を明確に分けています。
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>列</th>
+              <th>項目名</th>
+              <th>扱い</th>
+              <th>具体的な動き・保護ルール</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>A列</strong></td>
+              <td>ブログ記事タイトル</td>
+              <td><span class="pill pill-read">読取のみ</span></td>
+              <td>索引との突き合わせ（URL補完）およびツール一覧の検索・表示に使用します。書き換えません。</td>
+            </tr>
+            <tr>
+              <td><strong>B列</strong></td>
+              <td>表示回数</td>
+              <td><span class="pill pill-read">読取のみ</span></td>
+              <td>一覧の「表示回数が多い順」並び替えと、自動取得バッチの優先順に利用します。</td>
+            </tr>
+            <tr>
+              <td><strong>C列</strong></td>
+              <td>ブログURL</td>
+              <td><span class="pill pill-fill">空欄のみ補完</span></td>
+              <td><strong>空欄の行だけ</strong>自動で見つけたアメブロURLを書き込みます。すでに入っているURLは上書きしません。</td>
+            </tr>
+            <tr>
+              <td><strong>D列</strong></td>
+              <td>フーディストノート記事ID</td>
+              <td><span class="pill pill-write">送信時に書込</span></td>
+              <td>ツールから WordPress への下書き作成が成功したときだけ投稿IDを自動書き込みします。値が入っている行は候補一覧・自動取得から除外されます。</td>
+            </tr>
+            <tr>
+              <td><strong>E列</strong></td>
+              <td>フーディストノート記事URL</td>
+              <td><span class="pill pill-lock">完全保護</span></td>
+              <td>関数（数式）が入っているため、スクリプト・ツールからは読み取りも書き込みも一切行いません。</td>
+            </tr>
+            <tr>
+              <td><strong>F列</strong></td>
+              <td>公開日（フーディストノート側）</td>
+              <td><span class="pill pill-read">読取のみ（除外判定）</span></td>
+              <td>値が入っている行は「記事化済み」とみなし、D列が空欄でも候補一覧・件数集計・15分自動取得の対象から除外します。あとから手入力した場合も、ツールで「一覧を更新」するとすぐ反映されます。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout callout-info">
+        <strong>記事化済みの判定ルール</strong>
+        「<strong>D列（記事ID）</strong>」または「<strong>F列（公開日）</strong>」の<strong>どちらかに入力がある行</strong>は、すべて記事化済みとして候補一覧（送信候補・レシピ候補のみ・URLあり未送信すべて）から自動で外れます。確認したいときだけ、絞り込みを「送信済み・記事化済み」に切り替えてください。
+      </div>
+    </section>
+
+    <!-- 4. 見送りと絞り込み -->
+    <section class="card" id="sec-skip">
+      <h2><span class="sec-num">4</span>「見送り」と候補一覧フィルタのしくみ</h2>
+
+      <div class="grid-2">
+        <div class="mini-box">
+          <h4>「見送り」の保存先と動き</h4>
+          <ul class="clean-list">
+            <li>ツールで「見送り」を押すと、<code>_取得済みデータ</code> タブの<strong>H列（見出し：<code>見送り</code>）</strong>に <code>見送り</code> という文字が保存されます。</li>
+            <li>まだ <code>_取得済みデータ</code> に行がない記事を見送りにした場合は、末尾にそのURLの行を追加して H列へ書き込みます。</li>
+            <li>メイン一覧タブは一切書き換えません。</li>
+            <li>「候補に戻す」を押すと H列が空欄に戻り、再び候補一覧へ復活します。</li>
+            <li>スプレッドシート上で H列を直接書き換えた場合も、ツールの「一覧を更新」で反映されます。</li>
+          </ul>
+        </div>
+        <div class="mini-box">
+          <h4>候補一覧の絞り込み・並び替え</h4>
+          <ul class="clean-list">
+            <li><strong>絞り込み</strong>：送信候補（取得済）／レシピ候補のみ／URLあり未送信すべて／送信済み・記事化済み／見送り／すべて</li>
+            <li><strong>並び替え</strong>：表示回数が多い順／ブログ公開日が新しい順／シート行順</li>
+            <li><strong>公開月フィルタ</strong>：年を問わず、ブログ公開月（<code>1月</code>〜<code>12月</code>）で季節のレシピを絞り込めます。</li>
+            <li><strong>キーワード検索</strong>：記事タイトルで絞り込みできます（50件ずつのページ送り）。</li>
+            <li><strong>カード内「元ブログ」</strong>：編集画面へ読み込まずに、別タブで元記事だけ確認できます。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. 自動蓄積スケジュールと停止・再開の方法 -->
+    <section class="card" id="sec-batch">
+      <h2><span class="sec-num">5</span>自動蓄積スケジュール（初回15分おき → 完了後は自動で月1回）と停止・再開の方法</h2>
+      <p class="lead">
+        Google の実行時間制限（1回あたり最大6分）にかからないよう、初回は15分おきに少しずつ処理します。索引とメイン一覧タブの未取得記事がすべて残り0件になった時点で、<strong>自動的に15分トリガーを解除し、毎月1日（午前3時ごろ）の月1回運用へ切り替わります</strong>。
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>状態</th>
+              <th>自動実行で行う処理</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>索引巡回がまだ途中（15分おき）</td>
+              <td>アメブロ記事一覧を最大25ページ進めて C列空欄のURLを補完し、あわせてメイン一覧タブ内の人気上位の未取得記事を8件取得します。</td>
+            </tr>
+            <tr>
+              <td>索引完了後・未取得あり（15分おき）</td>
+              <td>メイン一覧タブ内の URL あり・未記事化・未取得の記事を、表示回数が多い順に15件ずつ取得して <code>_取得済みデータ</code> へ追加します（エラー記事は無限再試行しないようスキップ）。</td>
+            </tr>
+            <tr>
+              <td>全件取得完了後（自動で月1回）</td>
+              <td>15分トリガーを自動で解除し、<strong>毎月1日（午前3時ごろ）</strong>に1回だけ確認する月1回トリガーへ切り替わります（対象0件のときはシートを書き換えずに終了）。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="grid-2">
+        <div class="mini-box">
+          <h4>自動蓄積を手動で止めたいとき</h4>
+          <ol class="clean-list">
+            <li>スプレッドシート上部メニュー「拡張機能」→「Apps Script」を開く</li>
+            <li>左メニューの時計アイコン「トリガー」をクリックする</li>
+            <li><code>runScheduledBatch</code> の右端メニューから「トリガーを削除」を選ぶ（または関数 <code>removeTriggers</code> を実行する）</li>
+          </ol>
+        </div>
+        <div class="mini-box">
+          <h4>再開したいとき・今すぐ追加取得したいとき</h4>
+          <ul class="clean-list">
+            <li><strong>月1回で再開</strong>：Apps Script で関数 <code>setupMonthlyTrigger</code> を1回実行する</li>
+            <li><strong>15分おきで再開</strong>：Apps Script で関数 <code>setupTrigger</code> を1回実行する（対象を広げた直後など）</li>
+            <li><strong>その場で少しだけ取得</strong>：ツール画面の候補一覧にある「今すぐ5件取得」ボタンで、人気上位の未取得記事を5件すぐ追加できます。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. 自動整形・表記統一・画像処理 -->
+    <section class="card" id="sec-format">
+      <h2><span class="sec-num">6</span>本文・表記の自動整形と画像処理の要点</h2>
+      <p class="lead">
+        スプレッドシートに保存しているのは「元の本文と画像情報」なので、今後ツールの表記ルールを改善しても、候補を開き直すだけで最新ルールが自動適用されます。
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>項目</th>
+              <th>現在のルール・動作</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>空行の自動詰め</strong></td>
+              <td><strong>材料</strong>と<strong>作り方</strong>のセクション内の空行・行頭/行末の余分な空白を自動で詰めます。紹介文など他セクションの段落区切り（空行）は維持します。</td>
+            </tr>
+            <tr>
+              <td><strong>カッコ・記号</strong></td>
+              <td>半角カッコ <code>(...)</code> は全角 <code>（...）</code> に変換（入れ子1段対応）。ただし X／Instagram のアカウント表記 <code>(@account)</code> と URL 内の文字は保護します。全角分数スラッシュは半角化、<code>!</code> <code>?</code> <code>%</code> は全角化、連続記号は整理します。</td>
+            </tr>
+            <tr>
+              <td><strong>単位記号</strong></td>
+              <td>全角1文字の単位記号を統一します（<code>㎝</code>→<code>cm</code>、<code>㎜</code>→<code>mm</code>、<code>㎖</code>→<code>ml</code>、<code>㎏</code>→<code>kg</code>、<code>㏄</code>→<code>ml</code>）。また数字直後の <code>cc</code> / <code>ｃｃ</code> / <code>CC</code> も <code>ml</code> に統一します（英単語中の <code>cc</code> や <code>℃</code> は変更しません）。</td>
+            </tr>
+            <tr>
+              <td><strong>「いれ」などの文脈ガード</strong></td>
+              <td><code>いれちゃってもいい</code> → <code>入れちゃってもいい</code> のほか、<code>いれすぎ</code>・<code>いれっぱなし</code>・<code>いれながら</code> を変換します。<code>といれ</code>・<code>ていれ</code>・<code>まいれば</code> や、<code>おかしい</code>・<code>さくっと</code>・<code>ゴムヘラ</code>・<code>すきなべ</code> などの誤変換は防ぎます。</td>
+            </tr>
+            <tr>
+              <td><strong>範囲指定（再抽出）</strong></td>
+              <td>1記事に2品以上あるレシピは、「テキスト開始位置」「テキスト終了位置」「画像取得開始位置」を入力して「再抽出」すると、その範囲だけを切り出せます。手動入力した「調理時間」「保存期間」は再抽出しても消えません。</td>
+            </tr>
+            <tr>
+              <td><strong>画像処理・WordPress送信</strong></td>
+              <td>工程写真は最大幅640px・100KB目標の JPEG へ自動リサイズ＆圧縮して送信します。不要な写真は右上の「×」で除外できます。投稿ステータスは常に下書き（<code>draft</code>）で作成し、途中失敗時の重複アップロードを防ぐキャッシュを備えています。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 7. 初回設定とセキュリティ -->
+    <section class="card" id="sec-security">
+      <h2><span class="sec-num">7</span>初回設定とセキュリティ（安全設計）</h2>
+
+      <div class="grid-2">
+        <div class="mini-box">
+          <h4>ツール画面の初回設定手順</h4>
+          <ol class="clean-list">
+            <li>ツール右上の「シート連携設定」を押す</li>
+            <li>Apps Script 右上の「デプロイ」→「デプロイを管理」から<strong>ウェブアプリ URL</strong> をコピーして貼り付ける</li>
+            <li>Apps Script 左メニュー歯車「プロジェクトの設定」→ 下部「スクリプト プロパティ」の <code>API_TOKEN</code> の値をコピーして「合言葉」欄へ貼り付ける</li>
+            <li>「保存して接続」を押す（2回目以降は自動で候補一覧が開きます）</li>
+          </ol>
+        </div>
+        <div class="mini-box">
+          <h4>機密情報を守るしくみ</h4>
+          <ul class="clean-list">
+            <li>ウェブアプリ URL・合言葉・WordPress のパスワードは、<strong>ソースコードや GitHub には一切保存しません</strong>。</li>
+            <li>入力した連携 URL と合言葉は、お使いのブラウザ内（<code>localStorage</code>）だけに保存されます。</li>
+            <li>ブラウザのURL単位で保存されるため、本番 URL とローカル画面ではそれぞれ初回だけ設定が必要です。</li>
+            <li>連携 API へのすべての通信は合言葉を検証し、一致しないアクセスは拒否されます。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="callout callout-ok">
+        <strong>Apps Script を更新したときの注意点</strong>
+        コードを修正して再反映するときは、「新しいデプロイ」ではなく<strong>「デプロイ → デプロイを管理 → 編集（鉛筆アイコン） → 新バージョン」</strong>を選んでください。こうすることでウェブアプリ URL が変わらず、ツール画面での再設定が不要になります。
+      </div>
+    </section>
+
+    <footer class="footer">
+      ブログ記事変換ツール 仕様・しくみガイド（機密情報・接続URL・認証トークンは記載していません）
+    </footer>
+
+  </main>
+
+</body>
+
+</html>
